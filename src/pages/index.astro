@@ -89,10 +89,14 @@ const recentUpdates: RecentUpdate[] = [
         class="font-meta mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm"
       >
         <span class="text-accent">{quote.text}</span>
-        {quote.source && (
-          <span class="text-muted-foreground">— {quote.source}</span>
-        )}
-        <a href="/about/" class="text-accent-strong hover:underline">关于本站 →</a>
+        {
+          quote.source && (
+            <span class="text-muted-foreground">— {quote.source}</span>
+          )
+        }
+        <a href="/about/" class="text-accent-strong hover:underline"
+          >关于本站 →</a
+        >
       </div>
 
       <div class="border-border mt-8 border-t pt-5">
@@ -106,9 +110,15 @@ const recentUpdates: RecentUpdate[] = [
           订阅更新：
           <a href="/rss.xml" class="text-accent-strong hover:underline">RSS</a>
           <span class="mx-1">·</span>
-          {config.socials.filter(s => s.name === "mail").map(s => (
-            <a href={s.url} class="text-accent-strong hover:underline">邮件</a>
-          ))}
+          {
+            config.socials
+              .filter(s => s.name === "mail")
+              .map(s => (
+                <a href={s.url} class="text-accent-strong hover:underline">
+                  邮件
+                </a>
+              ))
+          }
         </p>
       </div>
     </section>
@@ -132,7 +142,7 @@ const recentUpdates: RecentUpdate[] = [
                 <span
                   class="bg-accent me-1.5 inline-block size-1.5 align-middle"
                   aria-hidden="true"
-                ></span>
+                />
                 {update.kind}
               </p>
               <h3 class="mt-1">
@@ -160,7 +170,9 @@ const recentUpdates: RecentUpdate[] = [
 
     <section id="list-50" class="border-border border-b pt-12 pb-6">
       <h2 class="text-2xl font-bold tracking-tight">{list50.title}</h2>
-      <p class="font-meta text-accent mt-6 text-5xl font-bold tracking-[-0.08em]">
+      <p
+        class="font-meta text-accent mt-6 text-5xl font-bold tracking-[-0.08em]"
+      >
         {completed}<span class="text-muted-foreground">/50</span>
       </p>
       <p class="mt-4 leading-7 font-medium">{list50.subtitle}</p>
@@ -189,9 +201,7 @@ const recentUpdates: RecentUpdate[] = [
             <div class="bg-muted aspect-[4/3] w-24 shrink-0 overflow-hidden sm:w-28">
               <Image
                 src={latestPhoto.data.cover}
-                alt={
-                  latestPhoto.data.photos[0]?.alt ?? latestPhoto.data.title
-                }
+                alt={latestPhoto.data.photos[0]?.alt ?? latestPhoto.data.title}
                 widths={[160, 320]}
                 sizes="112px"
                 loading="lazy"
