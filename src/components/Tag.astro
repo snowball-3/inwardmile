@@ -16,7 +16,7 @@ const locale = Astro.currentLocale ?? config.site.lang;
 <a
   href={getRelativeLocaleUrl(locale, `tags/${slugifyStr(tag)}`)}
   class:list={[
-    "font-meta border-foreground hover:border-accent hover:text-accent inline-flex items-center gap-0.5 border-b border-dashed py-0.5 text-xs font-medium",
+    "font-meta border-foreground hover:border-accent-strong hover:text-accent-strong inline-flex items-center gap-0.5 border-b border-dashed py-0.5 text-xs font-medium",
     className,
   ]}
 >

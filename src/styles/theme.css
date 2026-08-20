@@ -3,6 +3,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
@@ -17,6 +18,7 @@
   --background: #fffdf8;
   --foreground: #171717;
   --accent: #d92d20;
+  --accent-strong: #b42318;
   --accent-foreground: #ffffff;
   --muted: #f2ede5;
   --muted-foreground: #67635e;

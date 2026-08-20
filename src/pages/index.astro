@@ -92,7 +92,7 @@ const recentUpdates: RecentUpdate[] = [
         {quote.source && (
           <span class="text-muted-foreground">— {quote.source}</span>
         )}
-        <a href="/about/" class="text-accent hover:underline">关于本站 →</a>
+        <a href="/about/" class="text-accent-strong hover:underline">关于本站 →</a>
       </div>
 
       <div class="border-border mt-8 border-t pt-5">
@@ -104,10 +104,10 @@ const recentUpdates: RecentUpdate[] = [
         </p>
         <p class="font-meta text-muted-foreground mt-3 text-xs">
           订阅更新：
-          <a href="/rss.xml" class="text-accent hover:underline">RSS</a>
+          <a href="/rss.xml" class="text-accent-strong hover:underline">RSS</a>
           <span class="mx-1">·</span>
           {config.socials.filter(s => s.name === "mail").map(s => (
-            <a href={s.url} class="text-accent hover:underline">邮件</a>
+            <a href={s.url} class="text-accent-strong hover:underline">邮件</a>
           ))}
         </p>
       </div>
@@ -128,13 +128,17 @@ const recentUpdates: RecentUpdate[] = [
         {
           recentUpdates.map(update => (
             <li class="group my-8">
-              <p class="font-meta text-accent text-xs font-semibold">
+              <p class="font-meta text-muted-foreground text-xs font-semibold">
+                <span
+                  class="bg-accent me-1.5 inline-block size-1.5 align-middle"
+                  aria-hidden="true"
+                ></span>
                 {update.kind}
               </p>
               <h3 class="mt-1">
                 <a
                   href={update.href}
-                  class="text-accent inline-block text-lg font-medium decoration-dashed underline-offset-4 hover:underline"
+                  class="text-accent-strong inline-block text-lg font-medium decoration-dashed underline-offset-4 hover:underline"
                 >
                   {update.title}
                 </a>
@@ -162,7 +166,7 @@ const recentUpdates: RecentUpdate[] = [
       <p class="mt-4 leading-7 font-medium">{list50.subtitle}</p>
       <a
         href="/list-50/"
-        class="text-accent mt-8 inline-block text-sm font-medium decoration-dashed underline-offset-4 hover:underline"
+        class="text-accent-strong mt-8 inline-block text-sm font-medium decoration-dashed underline-offset-4 hover:underline"
         >查看清单 →</a
       >
     </section>
@@ -172,7 +176,7 @@ const recentUpdates: RecentUpdate[] = [
         <h2 class="text-2xl font-bold tracking-tight">照片</h2>
         <a
           href="/photos/"
-          class="font-meta text-accent text-xs font-semibold hover:underline"
+          class="font-meta text-accent-strong text-xs font-semibold hover:underline"
           >PHOTO JOURNAL →</a
         >
       </div>
