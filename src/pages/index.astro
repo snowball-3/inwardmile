@@ -10,6 +10,9 @@ import IconRss from "@/assets/icons/IconRss.svg";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { list50 } from "@/data/list50";
+import { now } from "@/data/now";
+import { quote } from "@/data/quote";
+import config from "@/config";
 
 const posts = getSortedPosts(
   await getCollection("posts", ({ data }) => !data.draft)
@@ -85,8 +88,28 @@ const recentUpdates: RecentUpdate[] = [
       <div
         class="font-meta mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm"
       >
-        <span>Go inward. <span class="text-accent">Go deeper.</span></span>
+        <span class="text-accent">{quote.text}</span>
+        {quote.source && (
+          <span class="text-muted-foreground">— {quote.source}</span>
+        )}
         <a href="/about/" class="text-accent hover:underline">关于本站 →</a>
+      </div>
+
+      <div class="border-border mt-8 border-t pt-5">
+        <p class="font-meta text-sm leading-7">
+          <span class="text-accent font-semibold">NOW</span>
+          <span class="text-muted-foreground"> · </span>
+          {now.text}
+          <span class="text-muted-foreground">（更新于 {now.updatedAt}）</span>
+        </p>
+        <p class="font-meta text-muted-foreground mt-3 text-xs">
+          订阅更新：
+          <a href="/rss.xml" class="text-accent hover:underline">RSS</a>
+          <span class="mx-1">·</span>
+          {config.socials.filter(s => s.name === "mail").map(s => (
+            <a href={s.url} class="text-accent hover:underline">邮件</a>
+          ))}
+        </p>
       </div>
     </section>
 
