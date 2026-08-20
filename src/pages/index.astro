@@ -178,7 +178,7 @@ const recentUpdates: RecentUpdate[] = [
       </div>
       {
         latestPhoto && (
-          <a href={`/photos/${latestPhoto.id}/`} class="group block">
+          <a href={`/photos/${latestPhoto.id}/`} class="group block sm:max-w-md">
             <figure>
               <div class="bg-muted overflow-hidden">
                 <Image
@@ -187,7 +187,7 @@ const recentUpdates: RecentUpdate[] = [
                     latestPhoto.data.photos[0]?.alt ?? latestPhoto.data.title
                   }
                   widths={[640, 960, 1280]}
-                  sizes="(min-width: 640px) 608px, calc(100vw - 40px)"
+                  sizes="(min-width: 640px) 448px, calc(100vw - 40px)"
                   class="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
                 />
               </div>
