@@ -1,0 +1,28 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Socials from "./Socials.astro";
+import config from "@/config";
+
+type Props = {
+  noMarginTop?: boolean;
+} & HTMLAttributes<"footer">;
+
+const { noMarginTop = false, class: className, ...attrs } = Astro.props;
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer
+  class:list={["app-layout", { "mt-auto": !noMarginTop }, className]}
+  {...attrs}
+>
+  <div
+    class="text-muted-foreground flex flex-col gap-3 py-9 sm:flex-row sm:items-center sm:justify-between sm:py-12"
+  >
+    <div class="font-meta text-sm tracking-tight">
+      <span>&#169; {currentYear} {config.site.author}</span>
+      <span class="ms-2">Go inward. Go deeper.</span>
+    </div>
+    <Socials />
+  </div>
+</footer>

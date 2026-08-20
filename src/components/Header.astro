@@ -1,0 +1,72 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { stripBase, stripLocale } from "@/utils/withBase";
+import { useTranslations } from "@/i18n";
+import config from "@/config";
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const t = useTranslations(locale);
+const relativePath = stripBase(Astro.url.pathname);
+const currentPath = stripLocale(relativePath.replace(/\/$/, "") || "/", locale);
+const isActive = (path: string) =>
+  currentPath === path || currentPath.startsWith(`${path}/`);
+const nav = [
+  { href: "writing", label: t.nav.posts, path: "/writing" },
+  { href: "tags", label: t.nav.tags, path: "/tags" },
+  { href: "photos", label: t.nav.photos, path: "/photos" },
+  { href: "list-50", label: t.nav.list50, path: "/list-50" },
+  { href: "about", label: t.nav.about, path: "/about" },
+];
+---
+
+<a
+  id="skip-to-content"
+  href="#main-content"
+  class="bg-accent text-accent-foreground absolute inset-s-5 -top-full z-50 px-4 py-2 font-semibold transition-all focus:top-3"
+>
+  {t.a11y.skipToContent}
+</a>
+
+<header class="app-layout">
+  <div
+    class="border-border flex flex-wrap items-center justify-between border-b sm:min-h-20 sm:flex-nowrap"
+  >
+    <a
+      href={getRelativeLocaleUrl(locale, "")}
+      class="group flex items-center gap-3 py-4"
+      aria-label={`${config.site.title} · ${t.nav.home}`}
+    >
+      <span
+        aria-hidden="true"
+        class="bg-accent text-accent-foreground grid size-9 place-items-center text-lg leading-none font-bold shadow-[3px_3px_0_#171717] transition-transform group-hover:-translate-y-0.5"
+        >里</span
+      >
+      <span
+        class="font-meta text-xl font-semibold tracking-[-0.04em] sm:text-2xl"
+      >
+        {config.site.title}
+      </span>
+    </a>
+
+    <nav aria-label="主导航" class="w-full sm:w-auto">
+      <ul class="grid grid-cols-5 sm:flex sm:items-center sm:gap-6">
+        {
+          nav.map(item => (
+            <li>
+              <a
+                href={getRelativeLocaleUrl(locale, item.href)}
+                class:list={[
+                  "block px-1 py-3 text-center text-xs font-semibold whitespace-nowrap sm:px-0 sm:py-2 sm:text-sm",
+                  { "active-nav": isActive(item.path) },
+                  { "hover:text-accent": !isActive(item.path) },
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>

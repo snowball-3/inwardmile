@@ -1,0 +1,52 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Main from "@/components/Main.astro";
+import { list50 } from "@/data/list50";
+import config from "@/config";
+
+const completed = list50.items.filter(item => item.status === "done").length;
+const statusLabel = {
+  done: "已完成",
+  doing: "进行中",
+  planned: "计划中",
+} as const;
+---
+
+<Layout
+  title={`${list50.title} | ${config.site.title}`}
+  description={list50.description}
+>
+  <Header />
+  <Main pageTitle={list50.title} pageDesc={list50.subtitle}>
+    <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <p class="font-meta text-accent text-5xl font-bold tracking-[-0.08em]">
+        {completed}<span class="text-muted-foreground">/50</span>
+      </p>
+      <p class="font-meta text-muted-foreground text-xs">
+        最近更新：{list50.updatedAt}
+      </p>
+    </div>
+
+    <p class="text-muted-foreground mb-8 max-w-2xl leading-8">
+      {list50.intro}
+    </p>
+    <ol class="space-y-2">
+      {
+        list50.items.map((item, index) => (
+          <li class="grid gap-3 py-4 sm:grid-cols-[5rem_1fr_auto] sm:items-center">
+            <span class="font-meta text-muted-foreground text-xs">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <span class="text-lg font-bold">{item.text}</span>
+            <span class="font-meta border-accent text-accent w-fit border px-2 py-1 text-[0.68rem] font-semibold tracking-wide uppercase">
+              {statusLabel[item.status]}
+            </span>
+          </li>
+        ))
+      }
+    </ol>
+  </Main>
+  <Footer />
+</Layout>

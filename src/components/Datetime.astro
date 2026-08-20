@@ -1,0 +1,63 @@
+---
+import config from "@/config";
+import { useTranslations } from "@/i18n";
+import IconCalendar from "@/assets/icons/IconCalendar.svg";
+
+type Props = {
+  class?: string;
+  size?: "sm" | "lg";
+  pubDatetime: string | Date;
+  timezone?: string;
+  modDatetime?: string | Date | null;
+};
+
+const {
+  pubDatetime,
+  modDatetime,
+  size = "sm",
+  class: className = "",
+  timezone: postTimezone,
+} = Astro.props;
+
+const t = useTranslations(Astro.currentLocale);
+
+const publishedDate = new Date(pubDatetime);
+const modifiedDate = modDatetime ? new Date(modDatetime) : null;
+const isModified = Boolean(
+  modifiedDate && modifiedDate.getTime() > publishedDate.getTime()
+);
+const datetime = isModified && modifiedDate ? modifiedDate : publishedDate;
+const date = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: postTimezone ?? config.site.timezone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(datetime);
+---
+
+<div
+  class:list={[
+    "font-meta text-muted-foreground flex items-center gap-x-2",
+    className,
+  ]}
+>
+  <IconCalendar
+    class:list={[
+      "inline-block size-5 shrink-0 opacity-80",
+      { "sm:size-6": size === "lg" },
+    ]}
+  />
+  {
+    (
+      <span class:list={["text-sm", { "sm:text-base": size === "lg" }]}>
+        {isModified ? t.post.updatedAt : t.post.publishedAt}:
+      </span>
+    )
+  }
+  <time
+    class:list={["text-sm", { "sm:text-base": size === "lg" }]}
+    datetime={datetime.toISOString()}
+  >
+    {date}
+  </time>
+</div>

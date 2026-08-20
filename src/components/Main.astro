@@ -1,0 +1,24 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = {
+  pageTitle: string;
+  pageDesc?: string;
+} & HTMLAttributes<"main">;
+
+const { pageTitle, pageDesc, class: className, ...attrs } = Astro.props;
+---
+
+<main
+  id="main-content"
+  class:list={["app-layout pt-10 pb-12 sm:pt-14", className]}
+  {...attrs}
+>
+  <header class="mb-10 max-w-2xl">
+    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
+      {pageTitle}
+    </h1>
+    {pageDesc && <p class="text-muted-foreground mt-2 leading-7">{pageDesc}</p>}
+  </header>
+  <slot />
+</main>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#fffdf8"/>
+  <rect x="72" y="68" width="74" height="74" fill="#d92d20"/>
+  <path d="M89 79h40v34H89zM109 79v50M89 96h40M85 121h48M83 134h52" fill="none" stroke="#fff" stroke-width="5"/>
+  <text x="170" y="126" fill="#171717" font-family="Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-2">Inward Mile</text>
+  <line x1="72" y1="170" x2="1128" y2="170" stroke="#ded8cf" stroke-width="3"/>
+  <text x="72" y="342" fill="#171717" font-family="Arial, sans-serif" font-size="108" font-weight="700" letter-spacing="-7">Go inward.</text>
+  <text x="72" y="458" fill="#d92d20" font-family="Arial, sans-serif" font-size="108" font-weight="700" letter-spacing="-7">Go deeper.</text>
+  <text x="76" y="548" fill="#67635e" font-family="Courier New, monospace" font-size="22" letter-spacing="3">WRITING / PHOTO JOURNAL / LIST 50</text>
+</svg>

@@ -1,0 +1,195 @@
+---
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Tag from "@/components/Tag.astro";
+import IconRss from "@/assets/icons/IconRss.svg";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { list50 } from "@/data/list50";
+
+const posts = getSortedPosts(
+  await getCollection("posts", ({ data }) => !data.draft)
+);
+const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
+  (a, b) =>
+    new Date(b.data.modDatetime ?? b.data.pubDatetime).valueOf() -
+    new Date(a.data.modDatetime ?? a.data.pubDatetime).valueOf()
+);
+const latestPhoto = photos[0];
+const completed = list50.items.filter(item => item.status === "done").length;
+
+type RecentUpdate = {
+  kind: "文章" | "照片" | "清单";
+  title: string;
+  description: string;
+  href: string;
+  datetime: Date;
+  tags?: string[];
+};
+
+const recentUpdates: RecentUpdate[] = [
+  ...posts.map(post => ({
+    kind: "文章" as const,
+    title: post.data.title,
+    description: post.data.description,
+    href: getPostUrl(post.id, post.filePath, Astro.currentLocale),
+    datetime: new Date(post.data.modDatetime ?? post.data.pubDatetime),
+    tags: post.data.tags,
+  })),
+  ...photos.map(photo => ({
+    kind: "照片" as const,
+    title: photo.data.title,
+    description: photo.data.description,
+    href: `/photos/${photo.id}/`,
+    datetime: new Date(photo.data.modDatetime ?? photo.data.pubDatetime),
+  })),
+  {
+    kind: "清单" as const,
+    title: list50.title,
+    description: list50.subtitle,
+    href: "/list-50/",
+    datetime: new Date(`${list50.updatedAt}T00:00:00+08:00`),
+  },
+]
+  .sort((a, b) => b.datetime.valueOf() - a.datetime.valueOf())
+  .slice(0, 5);
+
+const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+---
+
+<Layout>
+  <Header />
+
+  <main id="main-content" class="app-layout pb-8">
+    <section id="hero" class="pt-8 pb-6 sm:pt-10">
+      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
+        你好。
+      </h1>
+      <a
+        href="/rss.xml"
+        class="text-accent ms-2 inline-block align-middle"
+        aria-label="RSS Feed"
+        title="RSS Feed"
+      >
+        <IconRss class="size-5 stroke-3" />
+      </a>
+
+      <p class="max-w-2xl leading-8">
+        这里是 Inward Mile，记录思考、行走，以及一路上改变过我的事。
+      </p>
+      <p class="text-muted-foreground mt-2 max-w-2xl leading-8">
+        文章写下想清楚的部分；照片保存经过的地方；List 50 记录仍想抵达的事情。
+      </p>
+      <div
+        class="font-meta mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm"
+      >
+        <span>Go inward. <span class="text-accent">Go deeper.</span></span>
+        <a href="/about/" class="text-accent hover:underline">关于本站 →</a>
+      </div>
+    </section>
+
+    <section class="pt-12 pb-6" aria-labelledby="recent-updates">
+      <div class="mb-2 flex items-baseline justify-between gap-4">
+        <h2 id="recent-updates" class="text-2xl font-bold tracking-tight">
+          最近更新
+        </h2>
+        <span class="font-meta text-muted-foreground text-xs">LATEST 05</span>
+      </div>
+      <ol>
+        {
+          recentUpdates.map(update => (
+            <li class="group my-8 grid gap-2 sm:grid-cols-[7.5rem_1fr] sm:gap-6">
+              <div class="font-meta flex items-baseline justify-between gap-3 pt-1 text-xs sm:block">
+                <p class="text-accent font-semibold">{update.kind}</p>
+                <time
+                  class="text-muted-foreground sm:mt-2 sm:block"
+                  datetime={update.datetime.toISOString()}
+                >
+                  {dateFormatter.format(update.datetime)}
+                </time>
+              </div>
+              <div>
+                <a
+                  href={update.href}
+                  class="text-accent inline-block text-lg font-medium decoration-dashed underline-offset-4 hover:underline"
+                >
+                  {update.title}
+                </a>
+                <p class="mt-2 leading-7">{update.description}</p>
+                {update.tags && update.tags.length > 0 && (
+                  <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+                    {update.tags.map(tag => (
+                      <Tag {tag} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="grid gap-12 pt-12 pb-6 sm:grid-cols-[1.35fr_0.65fr]">
+      <div>
+        <div class="mb-6 flex items-baseline justify-between gap-4">
+          <h2 class="text-2xl font-bold tracking-tight">照片</h2>
+          <a
+            href="/photos/"
+            class="font-meta text-accent text-xs font-semibold hover:underline"
+            >PHOTO JOURNAL →</a
+          >
+        </div>
+        {
+          latestPhoto && (
+            <a href={`/photos/${latestPhoto.id}/`} class="group block">
+              <figure>
+                <div class="bg-muted overflow-hidden">
+                  <Image
+                    src={latestPhoto.data.cover}
+                    alt={
+                      latestPhoto.data.photos[0]?.alt ?? latestPhoto.data.title
+                    }
+                    widths={[640, 960, 1280]}
+                    sizes="(min-width: 640px) 560px, calc(100vw - 40px)"
+                    class="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+                  />
+                </div>
+                <figcaption class="mt-4 flex items-start justify-between gap-4">
+                  <span class="group-hover:text-accent text-xl font-bold">
+                    {latestPhoto.data.title}
+                  </span>
+                  <span class="font-meta text-muted-foreground text-sm">
+                    {latestPhoto.data.displayYear}
+                  </span>
+                </figcaption>
+              </figure>
+            </a>
+          )
+        }
+      </div>
+
+      <div>
+        <h2 class="mb-6 text-2xl font-bold tracking-tight">{list50.title}</h2>
+        <p class="font-meta text-accent text-5xl font-bold tracking-[-0.08em]">
+          {completed}<span class="text-muted-foreground">/50</span>
+        </p>
+        <p class="mt-4 leading-7 font-medium">{list50.subtitle}</p>
+        <a
+          href="/list-50/"
+          class="text-accent mt-8 inline-block text-sm font-medium decoration-dashed underline-offset-4 hover:underline"
+          >查看清单 →</a
+        >
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>

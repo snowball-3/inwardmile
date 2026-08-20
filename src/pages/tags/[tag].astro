@@ -1,0 +1,53 @@
+---
+import { type CollectionEntry, getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Card from "@/components/Card.astro";
+import Main from "@/components/Main.astro";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getUniqueTags } from "@/utils/getUniqueTags";
+import { slugifyStr } from "@/utils/slugify";
+import config from "@/config";
+
+export async function getStaticPaths() {
+  const posts = getSortedPosts(
+    await getCollection("posts", ({ data }) => !data.draft)
+  );
+
+  return getUniqueTags(posts).map(({ tag, tagName }) => ({
+    params: { tag },
+    props: {
+      tagName,
+      posts: posts.filter(post =>
+        post.data.tags.some(postTag => slugifyStr(postTag) === tag)
+      ),
+    },
+  }));
+}
+
+type Props = {
+  tagName: string;
+  posts: CollectionEntry<"posts">[];
+};
+
+const { tagName, posts } = Astro.props;
+---
+
+<Layout
+  title={`#${tagName} | ${config.site.title}`}
+  description={`标签“${tagName}”下的文章。`}
+>
+  <Header />
+  <Main pageTitle={`#${tagName}`} pageDesc={`${posts.length} 篇文章`}>
+    <a
+      href="/tags/"
+      class="font-meta text-accent text-xs font-semibold hover:underline"
+      >← ALL TAGS</a
+    >
+    <ul>
+      {posts.map(post => <Card {...post} />)}
+    </ul>
+  </Main>
+  <Footer />
+</Layout>

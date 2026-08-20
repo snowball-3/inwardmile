@@ -1,0 +1,25 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import config from "@/config";
+import { slugifyStr } from "@/utils/slugify";
+import IconHash from "@/assets/icons/IconHash.svg";
+
+type Props = {
+  tag: string;
+  class?: string;
+};
+
+const { tag, class: className = "" } = Astro.props;
+const locale = Astro.currentLocale ?? config.site.lang;
+---
+
+<a
+  href={getRelativeLocaleUrl(locale, `tags/${slugifyStr(tag)}`)}
+  class:list={[
+    "font-meta border-foreground hover:border-accent hover:text-accent inline-flex items-center gap-0.5 border-b border-dashed py-0.5 text-xs font-medium",
+    className,
+  ]}
+>
+  <IconHash class="size-3.5 opacity-80" />
+  {tag}
+</a>

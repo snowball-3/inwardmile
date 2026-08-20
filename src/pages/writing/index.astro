@@ -1,0 +1,48 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Card from "@/components/Card.astro";
+import Main from "@/components/Main.astro";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import config from "@/config";
+
+const posts = getSortedPosts(
+  await getCollection("posts", ({ data }) => !data.draft)
+);
+---
+
+<Layout
+  title={`文章 | ${config.site.title}`}
+  description="按时间倒序记录思考与变化。"
+>
+  <Header />
+  <Main
+    pageTitle="文章"
+    pageDesc="按时间倒序，记录想清楚的事，也保留思考发生时的样子。"
+  >
+    {
+      posts.length > 0 ? (
+        <ul>
+          {posts.map(post => (
+            <Card {...post} />
+          ))}
+        </ul>
+      ) : (
+        <div class="py-6">
+          <p class="font-meta text-muted-foreground text-xs uppercase">
+            No. 000
+          </p>
+          <div>
+            <h2 class="text-xl font-bold">第一篇文章还没发布</h2>
+            <p class="text-muted-foreground mt-2">
+              这里保持空白，不放示例文章，也不制造“看起来已经很多”的假象。
+            </p>
+          </div>
+        </div>
+      )
+    }
+  </Main>
+  <Footer />
+</Layout>
