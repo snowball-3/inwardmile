@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+  <defs>
+    <style>
+      .paper { fill: #fffdf8; }
+      .ink { fill: #171717; }
+      .muted { fill: #67635e; }
+      .red { fill: #d92d20; }
+      .rule { stroke: #e8e2d9; stroke-width: 2; }
+      .meta { font: 600 18px Consolas, "Courier New", monospace; letter-spacing: 2px; }
+      .title { font: 700 42px Consolas, "Courier New", monospace; letter-spacing: -1px; }
+      .wordmark { font: 700 34px Consolas, "Courier New", monospace; letter-spacing: -1px; }
+      .body { font: 500 22px Arial, "Noto Sans SC", sans-serif; }
+      .small { font: 500 18px Arial, "Noto Sans SC", sans-serif; }
+      .route { fill: none; stroke: #fffdf8; stroke-width: 10; stroke-linecap: square; stroke-linejoin: miter; }
+    </style>
+    <g id="one-turn-mark">
+      <rect width="128" height="128" class="red"/>
+      <path class="route" d="M64 132V104H34V64H48"/>
+      <path fill="#fffdf8" d="M64 51l3.6 9.4L77 64l-9.4 3.6L64 77l-3.6-9.4L51 64l9.4-3.6z"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="760" class="paper"/>
+  <text x="72" y="76" class="meta muted">INWARD MILE · RECOMMENDED MARK</text>
+  <text x="72" y="132" class="title ink">One Turn Inward</text>
+  <line x1="72" y1="164" x2="1128" y2="164" class="rule"/>
+
+  <g transform="translate(96 226) scale(2.25)">
+    <rect x="4" y="4" width="128" height="128" class="ink"/>
+    <use href="#one-turn-mark"/>
+  </g>
+
+  <text x="440" y="264" class="meta" fill="#d92d20">NOT A MAZE. A CHOSEN DETOUR.</text>
+  <text x="440" y="320" class="body ink">从下方进入：从真实生活出发，也像一段公路与里程</text>
+  <text x="440" y="372" class="body ink">一次转折：传销、工程、行业低谷、量化，都不是直线</text>
+  <text x="440" y="424" class="body ink">回到星点：独处与思考让路最终指向自己的中心</text>
+  <text x="440" y="486" class="small muted">外方内静：朱红方印表达边界与匿名；星点来自爷爷和小时候的星空。</text>
+
+  <line x1="72" y1="570" x2="1128" y2="570" class="rule"/>
+
+  <g transform="translate(72 620)">
+    <g transform="scale(.375)"><use href="#one-turn-mark"/></g>
+    <text x="66" y="37" class="wordmark ink">Inward Mile</text>
+  </g>
+
+  <g transform="translate(566 622)">
+    <g transform="scale(.25)"><use href="#one-turn-mark"/></g>
+    <text x="48" y="25" class="meta muted">32 PX</text>
+  </g>
+
+  <g transform="translate(760 626)">
+    <rect width="24" height="24" class="ink"/>
+    <path fill="none" stroke="#fffdf8" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" d="M12 25V19.5H6.4V12H12"/>
+    <path fill="#fffdf8" d="M12 9.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/>
+    <text x="40" y="19" class="meta muted">MONO 24 PX</text>
+  </g>
+
+  <text x="72" y="728" class="meta" fill="#b42318">GO INWARD. GO DEEPER.</text>
+</svg>

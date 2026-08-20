@@ -38,9 +38,23 @@ const nav = [
     >
       <span
         aria-hidden="true"
-        class="bg-accent text-accent-foreground grid size-9 place-items-center text-lg leading-none font-bold shadow-[3px_3px_0_#171717] transition-transform group-hover:-translate-y-0.5"
-        >里</span
+        class="block size-9 shadow-[3px_3px_0_#171717] transition-transform group-hover:-translate-y-0.5"
       >
+        <svg viewBox="0 0 128 128" class="size-full" fill="none">
+          <rect width="128" height="128" style="fill: var(--accent)" />
+          <path
+            d="M64 128V104H34V64H48"
+            stroke="var(--accent-foreground)"
+            stroke-width="9"
+            stroke-linecap="square"
+            stroke-linejoin="miter"
+          />
+          <path
+            d="M64 47l4.3 11L79 62l-10.7 4.1L64 77l-4.3-11L49 62l10.7-4.1z"
+            style="fill: var(--accent-foreground)"
+          />
+        </svg>
+      </span>
       <span
         class="font-meta text-xl font-semibold tracking-[-0.04em] sm:text-2xl"
       >

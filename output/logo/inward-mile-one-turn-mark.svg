@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Inward Mile one turn inward mark</title>
+  <desc id="desc">A vermilion square containing one white route that enters from below, turns once, and ends at a small star in the center.</desc>
+  <rect width="128" height="128" fill="#d92d20"/>
+  <path d="M64 132V104H34V64H64" fill="none" stroke="#fffdf8" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M64 51l3.6 9.4L77 64l-9.4 3.6L64 77l-3.6-9.4L51 64l9.4-3.6z" fill="#fffdf8"/>
+</svg>
