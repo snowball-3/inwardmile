@@ -90,44 +90,6 @@ const recentUpdates: RecentUpdate[] = [
       </div>
     </section>
 
-    <section id="photos" class="border-border border-b pt-12 pb-6" aria-label="照片精选">
-      <div class="mb-6 flex items-baseline justify-between gap-4">
-        <h2 class="text-2xl font-bold tracking-tight">照片</h2>
-        <a
-          href="/photos/"
-          class="font-meta text-accent text-xs font-semibold hover:underline"
-          >PHOTO JOURNAL →</a
-        >
-      </div>
-      {
-        latestPhoto && (
-          <a href={`/photos/${latestPhoto.id}/`} class="group block">
-            <figure>
-              <div class="bg-muted overflow-hidden">
-                <Image
-                  src={latestPhoto.data.cover}
-                  alt={
-                    latestPhoto.data.photos[0]?.alt ?? latestPhoto.data.title
-                  }
-                  widths={[640, 960, 1280]}
-                  sizes="(min-width: 640px) 608px, calc(100vw - 40px)"
-                  class="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
-                />
-              </div>
-              <figcaption class="mt-4 flex items-start justify-between gap-4">
-                <span class="group-hover:text-accent text-xl font-bold">
-                  {latestPhoto.data.title}
-                </span>
-                <span class="font-meta text-muted-foreground text-sm">
-                  {latestPhoto.data.displayYear}
-                </span>
-              </figcaption>
-            </figure>
-          </a>
-        )
-      }
-    </section>
-
     <section
       id="recent-updates"
       class="border-border border-b pt-12 pb-6"
@@ -169,7 +131,7 @@ const recentUpdates: RecentUpdate[] = [
       </ol>
     </section>
 
-    <section id="list-50" class="pt-12 pb-6">
+    <section id="list-50" class="border-border border-b pt-12 pb-6">
       <h2 class="text-2xl font-bold tracking-tight">{list50.title}</h2>
       <p class="font-meta text-accent mt-6 text-5xl font-bold tracking-[-0.08em]">
         {completed}<span class="text-muted-foreground">/50</span>
@@ -180,6 +142,44 @@ const recentUpdates: RecentUpdate[] = [
         class="text-accent mt-8 inline-block text-sm font-medium decoration-dashed underline-offset-4 hover:underline"
         >查看清单 →</a
       >
+    </section>
+
+    <section id="photos" class="pt-12 pb-6" aria-label="照片精选">
+      <div class="mb-6 flex items-baseline justify-between gap-4">
+        <h2 class="text-2xl font-bold tracking-tight">照片</h2>
+        <a
+          href="/photos/"
+          class="font-meta text-accent text-xs font-semibold hover:underline"
+          >PHOTO JOURNAL →</a
+        >
+      </div>
+      {
+        latestPhoto && (
+          <a href={`/photos/${latestPhoto.id}/`} class="group block">
+            <figure>
+              <div class="bg-muted overflow-hidden">
+                <Image
+                  src={latestPhoto.data.cover}
+                  alt={
+                    latestPhoto.data.photos[0]?.alt ?? latestPhoto.data.title
+                  }
+                  widths={[640, 960, 1280]}
+                  sizes="(min-width: 640px) 608px, calc(100vw - 40px)"
+                  class="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+                />
+              </div>
+              <figcaption class="mt-4 flex items-start justify-between gap-4">
+                <span class="group-hover:text-accent text-xl font-bold">
+                  {latestPhoto.data.title}
+                </span>
+                <span class="font-meta text-muted-foreground text-sm">
+                  {latestPhoto.data.displayYear}
+                </span>
+              </figcaption>
+            </figure>
+          </a>
+        )
+      }
     </section>
   </main>
 
