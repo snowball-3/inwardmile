@@ -51,3 +51,9 @@
 | Google 字体 | **失败**：`fonts.google.com/metadata/fonts` 连接超时；`Google Sans Code` / `Noto Sans SC` 无数据，复制 0 个字体文件。构建仍完成（降级产物）。 |
 | 生产部署 | **未执行** |
 
+## 字体与构建门禁（推荐档，2026-10-30）
+
+- 字重：Google Sans Code / Noto Sans SC 仅 **400 + 700**，normal，格式 **woff2**；Tailwind `font-medium`→400、`font-semibold`→700（见 `src/styles/theme.css`）。
+- 构建后：`scripts/externalize-font-css.mjs` 将 Astro Font 内联 @font-face 抽到 `/_astro/fonts-<hash>.css`；`public/_headers` 为 `/_astro/*` 设一年 immutable 缓存（Workers assets 读取 dist 内 `_headers`）。
+- 门禁：`scripts/check-fonts.mjs` 要求 `dist/_astro/fonts` 字体文件数 ≥ 10；0 字体（含 Google 超时）则 build 失败，禁止继续。
+- **注意**：GeekPro 等环境可能拉不到 `fonts.google.com`，本机构建会因门禁失败；需在可访问 Google Fonts 的环境完整验收后再上线。

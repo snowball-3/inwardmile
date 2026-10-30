@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build": "astro check && astro build && node scripts/check-fonts.mjs && node scripts/externalize-font-css.mjs",
     "deploy": "npm run build && wrangler deploy",
     "preview": "astro preview",
     "sync": "astro sync",
