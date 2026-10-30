@@ -6,6 +6,7 @@ import IconCalendar from "@/assets/icons/IconCalendar.svg";
 type Props = {
   class?: string;
   size?: "sm" | "lg";
+  compact?: boolean;
   pubDatetime: string | Date;
   timezone?: string;
   modDatetime?: string | Date | null;
@@ -15,6 +16,7 @@ const {
   pubDatetime,
   modDatetime,
   size = "sm",
+  compact = false,
   class: className = "",
   timezone: postTimezone,
 } = Astro.props;
@@ -41,21 +43,28 @@ const date = new Intl.DateTimeFormat("zh-CN", {
     className,
   ]}
 >
-  <IconCalendar
-    class:list={[
-      "inline-block size-5 shrink-0 opacity-80",
-      { "sm:size-6": size === "lg" },
-    ]}
-  />
   {
-    (
+    !compact && (
+      <IconCalendar
+        class:list={[
+          "inline-block size-5 shrink-0 opacity-80",
+          { "sm:size-6": size === "lg" },
+        ]}
+      />
+    )
+  }
+  {
+    !compact && (
       <span class:list={["text-sm", { "sm:text-base": size === "lg" }]}>
         {isModified ? t.post.updatedAt : t.post.publishedAt}:
       </span>
     )
   }
   <time
-    class:list={["text-sm", { "sm:text-base": size === "lg" }]}
+    class:list={[
+      compact ? "text-xs" : "text-sm",
+      { "sm:text-base": size === "lg" },
+    ]}
     datetime={datetime.toISOString()}
   >
     {date}

@@ -4,6 +4,13 @@
   /* ===== Override default Tailwind Typography styles ===== */
   .app-prose {
     @apply prose;
+    font-size: 17px;
+    line-height: 30px;
+
+    @media (min-width: 640px) {
+      font-size: 18px;
+      line-height: 32px;
+    }
 
     h1,
     h2,

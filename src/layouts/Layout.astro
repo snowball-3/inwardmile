@@ -93,6 +93,34 @@ const rssHref = getRelativeLocaleUrl(
       )
     }
 
+    <!-- Google Analytics -->
+    <script
+      is:inline
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-ZCLS4J39YK"
+    ></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () {
+        window.dataLayer.push(arguments);
+      };
+
+      if (!window.__inwardMileGaInitialized) {
+        window.__inwardMileGaInitialized = true;
+        window.gtag("js", new Date());
+        window.gtag("config", "G-ZCLS4J39YK", { send_page_view: false });
+
+        document.addEventListener("astro:page-load", () => {
+          window.gtag("event", "page_view", {
+            page_title: document.title,
+            page_location: window.location.href,
+            page_path: window.location.pathname + window.location.search,
+          });
+        });
+      }
+    </script>
+    <!-- End Google Analytics -->
+
     <ClientRouter />
   </head>
   <body
@@ -104,5 +132,13 @@ const rssHref = getRelativeLocaleUrl(
       const background = getComputedStyle(document.body).backgroundColor;
       theme?.setAttribute("content", background);
     </script>
+    <!-- Cloudflare Web Analytics -->
+    <script
+      is:inline
+      type="module"
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token":"d013d7dce3ce47e787e427d11fd2f450"}'
+    ></script>
+    <!-- End Cloudflare Web Analytics -->
   </body>
 </html>

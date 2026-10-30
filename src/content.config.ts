@@ -20,6 +20,10 @@ const posts = defineCollection({
       description: z.string(),
       canonicalURL: z.string().optional(),
       timezone: z.string().optional(),
+      shareCode: z
+        .string()
+        .regex(/^[a-z0-9-]+$/)
+        .optional(),
     }),
 });
 

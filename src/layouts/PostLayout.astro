@@ -16,6 +16,8 @@ const { site } = config;
 const { title, description, ogImage, canonicalURL, pubDatetime, modDatetime } =
   Astro.props;
 
+const metaDescription = description || site.description;
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -33,7 +35,7 @@ const structuredData = {
 };
 ---
 
-<Layout {title} {description} {ogImage} {canonicalURL}>
+<Layout {title} description={metaDescription} {ogImage} {canonicalURL}>
   <Fragment slot="head">
     <!-- Override og:type for article pages -->
     <meta property="og:type" content="article" />

@@ -1,0 +1,99 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Main from "@/components/Main.astro";
+import Datetime from "@/components/Datetime.astro";
+import IconArrow from "@/assets/icons/IconArrow.svg";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import config from "@/config";
+
+const posts = getSortedPosts(
+  await getCollection("posts", ({ data }) => !data.draft)
+).slice(0, 10);
+
+const withDouyinSource = (path: string) => {
+  const url = new URL(path, config.site.url);
+  url.searchParams.set("utm_source", "douyin");
+  url.searchParams.set("utm_medium", "profile");
+  url.searchParams.set("utm_campaign", "douyin_landing");
+  return `${url.pathname}${url.search}`;
+};
+---
+
+<Layout description={config.site.description}>
+  <Header />
+  <Main pageTitle="Inward Mile" pageDesc={config.site.description}>
+    <section aria-labelledby="latest-writing">
+      <p class="font-meta text-accent text-xs font-semibold tracking-[0.12em]">
+        FROM DOUYIN
+      </p>
+      <h2 id="latest-writing" class="mt-2 text-xl font-bold">最近发布</h2>
+      <ul class="mt-5">
+        {
+          posts.map(post => {
+            const href = withDouyinSource(
+              getPostUrl(post.id, post.filePath, Astro.currentLocale)
+            );
+
+            return (
+              <li class="editorial-row group">
+                <Datetime
+                  pubDatetime={post.data.pubDatetime}
+                  modDatetime={post.data.modDatetime}
+                  timezone={post.data.timezone}
+                  class="mb-2"
+                />
+                <h3>
+                  <a
+                    href={href}
+                    class="editorial-row-link after:absolute after:inset-0"
+                    data-douyin-article={post.data.title}
+                  >
+                    <span>{post.data.title}</span>
+                    <IconArrow class="size-4 shrink-0" aria-hidden="true" />
+                  </a>
+                </h3>
+                {post.data.description && (
+                  <p class="text-muted-foreground mt-2 max-w-2xl leading-7">
+                    {post.data.description}
+                  </p>
+                )}
+              </li>
+            );
+          })
+        }
+      </ul>
+    </section>
+
+    <a href="/" class="editorial-link mt-10">进入网站首页 →</a>
+  </Main>
+  <Footer />
+</Layout>
+
+<script>
+  const bindDouyinLanding = () => {
+    document
+      .querySelectorAll<HTMLAnchorElement>("[data-douyin-article]")
+      .forEach(link => {
+        if (link.dataset.tracked === "true") return;
+        link.dataset.tracked = "true";
+        link.addEventListener("click", () => {
+          const gtag = (
+            window as typeof window & {
+              gtag?: (...args: unknown[]) => void;
+            }
+          ).gtag;
+          gtag?.("event", "douyin_article_open", {
+            item_name: link.dataset.douyinArticle,
+            link_url: link.href,
+          });
+        });
+      });
+  };
+
+  bindDouyinLanding();
+  document.addEventListener("astro:page-load", bindDouyinLanding);
+</script>

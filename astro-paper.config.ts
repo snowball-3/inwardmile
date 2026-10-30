@@ -18,8 +18,8 @@ export default defineAstroPaperConfig({
   socials: [
     {
       name: "mail",
-      url: "mailto:nkqiang@gmail.com",
-      linkTitle: "给 Mile 发邮件",
+      url: "/about/#联系",
+      linkTitle: "联系 Mile",
     },
   ],
 });

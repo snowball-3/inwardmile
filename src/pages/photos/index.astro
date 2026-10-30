@@ -14,10 +14,10 @@ const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
 
 <Layout
   title={`照片 | ${config.site.title}`}
-  description="真实行走留下的照片。"
+  description="这些年行走留下的照片。"
 >
   <Header />
-  <Main pageTitle="照片" pageDesc="不是图库，是行走留下的真实片段。">
+  <Main pageTitle="照片" pageDesc="行走留下的一些片段。">
     <ol class="space-y-12">
       {
         photos.map((entry, index) => (
@@ -34,7 +34,11 @@ const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
                 <div class="bg-muted overflow-hidden">
                   <Image
                     src={entry.data.cover}
-                    alt={entry.data.photos[0]?.alt ?? entry.data.title}
+                    alt={
+                      entry.data.photos.find(
+                        photo => photo.src.src === entry.data.cover.src
+                      )?.alt ?? entry.data.title
+                    }
                     widths={[640, 960, 1280]}
                     sizes="(min-width: 640px) 608px, calc(100vw - 40px)"
                     class="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"

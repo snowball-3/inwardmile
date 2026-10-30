@@ -7,6 +7,7 @@ import { list50 } from "@/data/list50";
 import config from "@/config";
 
 const completed = list50.items.filter(item => item.status === "done").length;
+const listed = list50.items.length;
 const statusLabel = {
   done: "已完成",
   doing: "进行中",
@@ -22,10 +23,10 @@ const statusLabel = {
   <Main pageTitle={list50.title} pageDesc={list50.subtitle}>
     <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
       <p class="font-meta text-accent text-5xl font-bold tracking-[-0.08em]">
-        {completed}<span class="text-muted-foreground">/50</span>
+        {listed}<span class="text-muted-foreground">/50</span>
       </p>
       <p class="font-meta text-muted-foreground text-xs">
-        最近更新：{list50.updatedAt}
+        已完成 {completed} 项 · 最近更新：{list50.updatedAt}
       </p>
     </div>
 
@@ -40,7 +41,14 @@ const statusLabel = {
               {String(index + 1).padStart(2, "0")}
             </span>
             <span class="text-lg font-bold">{item.text}</span>
-            <span class="font-meta border-accent text-muted-foreground w-fit border px-2 py-1 text-[0.68rem] font-semibold tracking-wide uppercase">
+            <span
+              class:list={[
+                "font-meta w-fit text-xs",
+                item.status === "planned"
+                  ? "text-muted-foreground"
+                  : "text-accent-strong border-border border-b pb-1 font-semibold",
+              ]}
+            >
               {statusLabel[item.status]}
             </span>
           </li>

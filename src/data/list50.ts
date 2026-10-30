@@ -9,15 +9,46 @@ export const list50: {
   items: Array<{ text: string; status: List50Status }>;
 } = {
   title: "List 50",
-  subtitle: "长期想做的事，慢慢想，慢慢补全。",
-  description: "在慢慢整理的长期愿望清单。清单允许不完整。",
-  intro:
-    "这份清单不需要凑满 50 项，也不急着定稿。确认过的目标写在这里，没想清楚的先不写。",
-  updatedAt: "2026-08-20",
+  subtitle: "目前只想了一部分，想起来再补。",
+  description: "一份还没写满的长期清单。",
+  intro: "这里只列已经想清楚的。以后想起新的，再补进来。",
+  updatedAt: "2026-08-22",
   items: [
+    {
+      text: "在量化研究与资本市场中，做出一点真正属于自己的成绩",
+      status: "doing",
+    },
     {
       text: "建立并持续维护自己的个人网站",
       status: "doing",
+    },
+    {
+      text: "把老家的房子改造成湖边别墅，送给父母",
+      status: "planned",
+    },
+    {
+      text: "带着喜欢的人环中国自驾",
+      status: "planned",
+    },
+    {
+      text: "有自己的孩子",
+      status: "planned",
+    },
+    {
+      text: "修缮爷爷的坟墓",
+      status: "planned",
+    },
+    {
+      text: "建立一个完全开源的慈善基金会",
+      status: "planned",
+    },
+    {
+      text: "写一本关于人生成长的书",
+      status: "planned",
+    },
+    {
+      text: "把老家建设成美丽乡村的典范",
+      status: "planned",
     },
   ],
 };

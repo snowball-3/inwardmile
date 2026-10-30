@@ -1,0 +1,368 @@
+---
+type Props = {
+  title: string;
+  url: string;
+  shortUrl?: string;
+  pubDatetime: Date;
+};
+
+const { title, url, shortUrl, pubDatetime } = Astro.props;
+const shortUrlLabel = shortUrl?.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const displayDate = new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "Asia/Shanghai",
+}).format(pubDatetime);
+---
+
+<section
+  class="border-border mt-8 max-w-2xl border-b pb-6"
+  aria-labelledby="share-title"
+  data-share-panel
+  data-title={title}
+  data-url={url}
+  data-short-url={shortUrl}
+  data-date={displayDate}
+>
+  <div class="max-w-xl">
+    <h2 id="share-title" class="sr-only">分享这篇文章</h2>
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <button
+        type="button"
+        class="text-accent-strong min-h-11 text-sm underline decoration-current/40 underline-offset-4 hover:decoration-current"
+        data-share-action="link"
+      >
+        复制文章链接
+      </button>
+      <a
+        href="/rss.xml"
+        class="text-muted-foreground hover:text-accent-strong decoration-border inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+        >通过 RSS 订阅</a
+      >
+    </div>
+    <details class="mt-1">
+      <summary
+        class="text-muted-foreground hover:text-accent-strong w-fit cursor-pointer py-3 text-xs focus-visible:outline-2 focus-visible:outline-offset-4"
+        >更多分享方式</summary
+      >
+      <div class="mt-2 flex flex-wrap gap-3">
+        <button
+          type="button"
+          class="border-border text-foreground hover:border-accent hover:text-accent-strong inline-flex min-h-11 items-center border px-3 py-2 text-sm transition-colors"
+          data-share-action="poster"
+        >
+          生成图文
+        </button>
+        <button
+          type="button"
+          class="border-border text-foreground hover:border-accent hover:text-accent-strong inline-flex min-h-11 items-center border px-3 py-2 text-sm transition-colors"
+          data-share-action="caption"
+        >
+          复制发布文案
+        </button>
+      </div>
+      {
+        shortUrl && (
+          <p class="font-meta text-muted-foreground mt-5 text-xs">
+            <span>短链接</span>
+            <span aria-hidden="true"> · </span>
+            <a
+              href={shortUrl}
+              class="text-accent-strong underline decoration-current/55 underline-offset-4"
+            >
+              {shortUrlLabel}
+            </a>
+          </p>
+        )
+      }
+    </details>
+    <p
+      class="font-meta text-muted-foreground mt-2 text-xs empty:hidden"
+      role="status"
+      aria-live="polite"
+      data-share-status
+    >
+    </p>
+  </div>
+</section>
+
+<script>
+  import QRCode from "qrcode";
+
+  const trackShare = (action: string, title: string) => {
+    const gtag = (
+      window as typeof window & {
+        gtag?: (...args: unknown[]) => void;
+      }
+    ).gtag;
+    gtag?.("event", action, {
+      method: "douyin",
+      content_type: "article",
+      item_name: title,
+    });
+  };
+
+  const copyText = async (value: string) => {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error("Clipboard unavailable");
+    }
+    await navigator.clipboard.writeText(value);
+  };
+
+  const getExcerpt = (panel: HTMLElement) => {
+    const article = panel.parentElement?.querySelector("article");
+    if (!article) return "";
+
+    return Array.from(article.querySelectorAll("p"))
+      .map(paragraph => paragraph.innerText.replace(/\s*\n\s*/g, "").trim())
+      .filter(Boolean)
+      .join("\n\n");
+  };
+
+  const wrapCanvasText = (
+    context: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number
+  ) => {
+    const lines: string[] = [];
+
+    text.split("\n").forEach(paragraph => {
+      if (!paragraph) {
+        lines.push("");
+        return;
+      }
+
+      let current = "";
+      Array.from(paragraph).forEach(character => {
+        const candidate = current + character;
+        if (current && context.measureText(candidate).width > maxWidth) {
+          lines.push(current);
+          current = character;
+        } else {
+          current = candidate;
+        }
+      });
+      if (current) lines.push(current);
+    });
+
+    return lines;
+  };
+
+  const downloadPoster = async (
+    panel: HTMLElement,
+    title: string,
+    date: string,
+    excerpt: string,
+    shareLink: string
+  ) => {
+    await document.fonts.ready;
+
+    const posterHeight = 2496;
+    const footerShift = posterHeight - 1920;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = posterHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+
+    const computedFont = getComputedStyle(document.body).fontFamily;
+    const background = "#fffdf8";
+    const foreground = "#171717";
+    const accent = "#d92d20";
+    const muted = "#67635e";
+
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = accent;
+    context.fillRect(76, 72, 18, 92);
+
+    context.fillStyle = foreground;
+    context.font = "700 38px " + computedFont;
+    context.fillText("Inward Mile", 122, 125);
+    context.fillStyle = muted;
+    context.font = "500 28px " + computedFont;
+    context.fillText(date, 122, 162);
+
+    context.fillStyle = foreground;
+    context.font = "700 76px " + computedFont;
+    const titleLines = wrapCanvasText(context, title, 928).slice(0, 3);
+    let y = 292;
+    titleLines.forEach(line => {
+      context.fillText(line, 76, y);
+      y += 104;
+    });
+
+    context.fillStyle = accent;
+    context.fillRect(76, y + 8, 124, 8);
+    y += 92;
+
+    context.fillStyle = foreground;
+    context.font = "400 43px " + computedFont;
+    const excerptLines = wrapCanvasText(context, excerpt, 928);
+    const bodyBottom = 1455 + footerShift;
+    const lineHeight = 72;
+    const paragraphGap = 40;
+    const visibleExcerptLines: string[] = [];
+    let nextY = y;
+
+    for (const line of excerptLines) {
+      if (line && nextY > bodyBottom) break;
+      visibleExcerptLines.push(line);
+      nextY += line ? lineHeight : paragraphGap;
+    }
+
+    const lastTextLine = visibleExcerptLines.findLastIndex(Boolean);
+    visibleExcerptLines.forEach((line, index) => {
+      const isLast =
+        index === lastTextLine &&
+        visibleExcerptLines.length < excerptLines.length;
+      context.fillText(
+        isLast ? line.replace(/[，。；、]?$/, "……") : line,
+        76,
+        y
+      );
+      y += line ? lineHeight : paragraphGap;
+    });
+
+    context.strokeStyle = "#e8e2d9";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(76, 1536 + footerShift);
+    context.lineTo(1004, 1536 + footerShift);
+    context.stroke();
+
+    const qrCanvas = document.createElement("canvas");
+    await QRCode.toCanvas(qrCanvas, shareLink, {
+      errorCorrectionLevel: "M",
+      width: 232,
+      margin: 2,
+      color: { dark: foreground, light: background },
+    });
+    const qrX = 772;
+    const qrY = 1580 + footerShift;
+    context.drawImage(qrCanvas, qrX, qrY, 232, 232);
+
+    context.strokeStyle = accent;
+    context.lineWidth = 6;
+    const corner = 28;
+    const outerX = qrX - 12;
+    const outerY = qrY - 12;
+    const outerSize = 256;
+    const drawCorner = (
+      x: number,
+      y: number,
+      horizontal: number,
+      vertical: number
+    ) => {
+      context.beginPath();
+      context.moveTo(x, y + vertical);
+      context.lineTo(x, y);
+      context.lineTo(x + horizontal, y);
+      context.stroke();
+    };
+    drawCorner(outerX, outerY, corner, corner);
+    drawCorner(outerX + outerSize, outerY, -corner, corner);
+    drawCorner(outerX, outerY + outerSize, corner, -corner);
+    drawCorner(outerX + outerSize, outerY + outerSize, -corner, -corner);
+
+    context.fillStyle = accent;
+    context.font = "700 34px " + computedFont;
+    context.fillText("扫码阅读全文", 76, 1654 + footerShift);
+    context.fillStyle = muted;
+    context.font = "500 27px " + computedFont;
+    context.fillText(
+      shareLink.replace(/^https?:\/\//, ""),
+      76,
+      1704 + footerShift
+    );
+    context.fillStyle = accent;
+    context.font = "600 30px " + computedFont;
+    context.fillText("Go inward. Go deeper.", 76, 1858 + footerShift);
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(result => {
+        if (result) resolve(result);
+        else reject(new Error("Poster generation failed"));
+      }, "image/png");
+    });
+
+    const objectUrl = URL.createObjectURL(blob);
+    const download = document.createElement("a");
+    download.href = objectUrl;
+    download.download = title.replace(/[\\/:*?"<>|]/g, "-") + "-分享图文.png";
+    document.body.append(download);
+    download.click();
+    download.remove();
+    URL.revokeObjectURL(objectUrl);
+
+    trackShare("share_generate", title);
+    panel.dataset.posterGenerated = "true";
+  };
+
+  const initializeSharePanels = () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-share-panel]")
+      .forEach(panel => {
+        if (panel.dataset.bound === "true") return;
+        panel.dataset.bound = "true";
+
+        const title = panel.dataset.title ?? document.title;
+        const url = panel.dataset.url ?? window.location.href;
+        const shortUrl = panel.dataset.shortUrl;
+        const date = panel.dataset.date ?? "";
+        const excerpt = getExcerpt(panel);
+        const status = panel.querySelector<HTMLElement>("[data-share-status]");
+        const trackedUrl = new URL(url);
+        trackedUrl.searchParams.set("utm_source", "douyin");
+        trackedUrl.searchParams.set("utm_medium", "organic_social");
+        trackedUrl.searchParams.set("utm_campaign", "article_share");
+        const shareLink = shortUrl || trackedUrl.toString();
+
+        panel
+          .querySelector<HTMLButtonElement>("[data-share-action='poster']")
+          ?.addEventListener("click", async () => {
+            try {
+              if (status) status.textContent = "正在生成……";
+              await downloadPoster(panel, title, date, excerpt, shareLink);
+              if (status) status.textContent = "含二维码的图文已下载。";
+            } catch {
+              if (status) status.textContent = "生成失败，请稍后再试。";
+            }
+          });
+
+        panel
+          .querySelector<HTMLButtonElement>("[data-share-action='caption']")
+          ?.addEventListener("click", async () => {
+            const caption =
+              title +
+              "\n\n" +
+              excerpt.slice(0, 140) +
+              "\n\n完整文章：" +
+              shareLink;
+            try {
+              await copyText(caption);
+              trackShare("share_copy_caption", title);
+              if (status) status.textContent = "发布文案已复制。";
+            } catch {
+              if (status) status.textContent = "复制失败，请手动复制文章链接。";
+            }
+          });
+
+        panel
+          .querySelector<HTMLButtonElement>("[data-share-action='link']")
+          ?.addEventListener("click", async () => {
+            try {
+              await copyText(shareLink);
+              trackShare("share_copy_link", title);
+              if (status) status.textContent = "文章链接已复制。";
+            } catch {
+              if (status) status.textContent = "复制失败，请从地址栏复制。";
+            }
+          });
+      });
+  };
+
+  initializeSharePanels();
+  document.addEventListener("astro:page-load", initializeSharePanels);
+</script>

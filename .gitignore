@@ -1,5 +1,35 @@
 .workbuddy/
 node_modules/
 dist/
+.wrangler/
 .astro/
 .DS_Store
+
+# Local caches, credentials and review artifacts (not site source).
+.pnpm-store/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.log
+/astra-*.png
+
+# Local editorial briefs; share site operations handoff explicitly.
+/docs/handoffs/quant-cognitive-lag-article-brief*
+
+# Local photo originals; publish only sanitized derivatives.
+src/assets/photos/2015/
+src/assets/photos/2016/
+src/assets/photos/2017/
+src/assets/photos/2018/
+src/assets/photos/2019/
+src/assets/photos/2020/
+src/assets/photos/2021/
+src/assets/photos/2022/
+src/assets/photos/2023/
+src/assets/photos/2024/
+src/assets/photos/2025/
+src/assets/photos/guilin-2013/082.JPG

@@ -8,7 +8,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-app: var(--font-google-sans-code), var(--font-source-han-sans);
+  --font-app: var(--font-source-han-sans);
   --font-meta: var(--font-google-sans-code);
 }
 

@@ -68,9 +68,14 @@ const nav = [
               <a
                 href={getRelativeLocaleUrl(locale, item.href)}
                 class:list={[
-                  "block px-1 py-3 text-center text-xs font-semibold whitespace-nowrap sm:px-0 sm:py-2 sm:text-sm",
-                  { "active-nav": isActive(item.path) },
-                  { "hover:text-accent": !isActive(item.path) },
+                  "block border-b-2 px-1 py-3 text-center text-xs font-semibold whitespace-nowrap transition-colors sm:px-1 sm:py-2 sm:text-sm",
+                  {
+                    "border-accent text-accent-strong": isActive(item.path),
+                  },
+                  {
+                    "hover:border-accent/45 hover:text-accent-strong border-transparent":
+                      !isActive(item.path),
+                  },
                 ]}
               >
                 {item.label}

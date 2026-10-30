@@ -5,7 +5,8 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Datetime from "@/components/Datetime.astro";
 import Tag from "@/components/Tag.astro";
-import { getPostSlug } from "@/utils/getPostPaths";
+import ArticleShare from "@/components/ArticleShare.astro";
+import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import config from "@/config";
 
@@ -30,7 +31,21 @@ const {
   timezone,
   canonicalURL,
   tags,
+  shareCode,
 } = post.data;
+const shareUrl = canonicalURL ?? new URL(Astro.url.pathname, Astro.site).href;
+const shortUrl = shareCode
+  ? new URL(`/s/${shareCode}`, config.site.url).href
+  : undefined;
+const otherPosts = getSortedPosts(await getCollection("posts")).filter(
+  candidate => candidate.id !== post.id
+);
+const nextPost = otherPosts
+  .map(candidate => ({
+    post: candidate,
+    sharedTags: candidate.data.tags.filter(tag => tags.includes(tag)).length,
+  }))
+  .sort((a, b) => b.sharedTags - a.sharedTags)[0]?.post;
 ---
 
 <PostLayout
@@ -45,14 +60,18 @@ const {
     <a
       href="/writing/"
       class="font-meta text-accent-strong text-xs font-semibold hover:underline"
-      >← ALL WRITING</a
+      >← 全部文章</a
     >
     <header class="max-w-2xl py-8">
       <Datetime {pubDatetime} {modDatetime} {timezone} />
       <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
         {title}
       </h1>
-      <p class="text-muted-foreground mt-4 leading-7">{description}</p>
+      {
+        description && (
+          <p class="text-muted-foreground mt-4 leading-7">{description}</p>
+        )
+      }
       {
         tags.length > 0 && (
           <div class="mt-5 flex flex-wrap gap-x-4 gap-y-2">
@@ -66,6 +85,34 @@ const {
     <article class="app-prose mt-6 max-w-2xl">
       <Content />
     </article>
+    {
+      nextPost && (
+        <aside
+          aria-labelledby="read-next-title"
+          class="border-border mt-16 max-w-2xl border-t pt-8"
+        >
+          <p id="read-next-title" class="text-muted-foreground text-xs">
+            继续读
+          </p>
+          <a
+            href={getPostUrl(
+              nextPost.id,
+              nextPost.filePath,
+              Astro.currentLocale
+            )}
+            class="group mt-4 block"
+          >
+            <h2 class="text-foreground group-hover:text-accent-strong decoration-border text-xl font-semibold underline underline-offset-4 transition-colors">
+              {nextPost.data.title}
+            </h2>
+            <p class="text-muted-foreground mt-2 text-sm leading-7">
+              {nextPost.data.description}
+            </p>
+          </a>
+        </aside>
+      )
+    }
+    <ArticleShare title={title} url={shareUrl} {shortUrl} {pubDatetime} />
   </main>
   <Footer />
 </PostLayout>

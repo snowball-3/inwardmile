@@ -11,7 +11,7 @@ pnpm build
 pnpm preview
 ```
 
-`pnpm build` 会先执行 Astro 类型与模板检查，再生成静态文件到 `dist/`。部署不在 V2 本地实施范围内。
+`pnpm build` 会先执行 Astro 类型与模板检查，再生成静态文件到 `dist/`。当前部署目标为 Cloudflare Worker `inward-mile`；GitHub 同步本身不触发生产部署。协作规则见 `AGENTS.md`，站点交接与部署步骤见 `docs/handoffs/mileops-inwardmile.md`。
 
 ## 内容入口
 

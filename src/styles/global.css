@@ -38,6 +38,20 @@
   font-family: var(--font-meta);
 }
 
+@utility editorial-link {
+  @apply text-accent-strong -mx-1 inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline decoration-current/55 decoration-2 underline-offset-4 transition-colors;
+  @apply hover:bg-accent hover:text-accent-foreground hover:decoration-transparent;
+}
+
+@utility editorial-row {
+  @apply border-border hover:bg-muted/70 relative -mx-3 border-b px-3 py-5 transition-colors;
+}
+
+@utility editorial-row-link {
+  @apply text-foreground decoration-border inline-flex items-center gap-2 text-xl font-semibold underline decoration-1 underline-offset-4 transition-colors;
+  @apply group-hover:text-accent-strong focus-visible:text-accent-strong group-hover:decoration-current;
+}
+
 :target {
   scroll-margin-block: 1rem;
 }
@@ -50,5 +64,11 @@
   ::selection {
     background: var(--accent);
     color: var(--accent-foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
