@@ -51,15 +51,25 @@
 | Google 字体 | **失败**：`fonts.google.com/metadata/fonts` 连接超时；`Google Sans Code` / `Noto Sans SC` 无数据，复制 0 个字体文件。构建仍完成（降级产物）。 |
 | 生产部署 | **未执行** |
 
-## 字体与构建（2026-11-07 改为完全自托管）
+## 字体与构建（2026-11-07 自托管 + 站点级子集）
 
-- 字体文件：`public/fonts/*.woff2`（99 个，约 4.5 MB，来自 Astro Font 构建产物：Noto Sans SC 变量子集 + Google Sans Code）。
-- 字体 CSS：`src/styles/fonts.css`（由构建产物生成，URL 已改写为 `/fonts/…`），在 `Layout.astro` 中直接 `import`。
-- 构建与运行都不再请求 Google Fonts；`astro.config.ts` 不再配置 `fonts`。
+- 字体文件：`public/fonts/` 只有 2 个 woff2，共约 0.46 MB：
+  - `noto-sans-sc-site.woff2`（约 424 KB，Noto Sans SC 变量字体，站点级子集，覆盖当前全部渲染字符 1,359 个）
+  - `408661687ee6f3ed.woff2`（约 34 KB，Google Sans Code 变量字体，用于数字/英文 meta 文本）
+- 字体 CSS：`src/styles/fonts.css`（手写，2 个 @font-face + Arial 度量 fallback）；`Layout.astro` 直接 import 并 preload 两个字体文件。
+- 构建与运行都不再请求 Google Fonts；`astro.config.ts` 不配置 `fonts`。
 - `pnpm build` = `astro check && astro build && node scripts/verify-build.mjs`。
-- `scripts/verify-build.mjs` 门禁：HTML 不得含内联 `@font-face`、首页 HTML ≤ 60 KB、`dist/fonts` ≥ 90 个文件、RSS 含 language/lastBuildDate、sitemap 不含 `/douyin/`、robots 放行 Baiduspider、`_headers` 含字体长缓存。
-- 原来的 `check-fonts.mjs` / `externalize-font-css.mjs`（依赖构建期访问 Google Fonts 的后处理）已删除。
-- 字重仍只声明 400/700（Tailwind `font-medium`→400、`font-semibold`→700，见 `src/styles/theme.css`）；Noto 为变量字体，两组规则引用同一批文件。若要进一步降低中文首访流量，可做站点级子集化（审计报告 P0-2）。
+- `verify-build` 门禁：HTML 不得含内联 @font-face、最大 HTML ≤ 60KB、字体文件只允许 2 个且 CSS 引用都存在、RSS 含 language/lastBuildDate、sitemap 不含 `/douyin/`、robots 放行 Baiduspider、`_headers` 含字体长缓存；并检查所有渲染字符是否被字体子集覆盖（缺失时打印 WARN，不阻断构建）。
+- 重新生成子集（新增文章出现子集外汉字时）：
+
+  ```powershell
+  pnpm build
+  python scripts/subset-site-font.py   # 需要 pip install fonttools brotli；首次会下载 17MB 源字体到 .cache/fonts/
+  pnpm build
+  ```
+
+  源字体地址与字符集提取逻辑都在 `scripts/subset-site-font.py` 里；`.cache/` 已加入 `.gitignore`。
+- 原来的 `check-fonts.mjs` / `externalize-font-css.mjs` 已删除；99 个 Google Fonts 子集文件已从仓库移除。
 
 ## 部署后必须在 Cloudflare 控制台确认（代码无法覆盖）
 
@@ -76,17 +86,16 @@
 | --- | --- |
 | astro check | 46 files，0 errors / 0 warnings / 0 hints |
 | astro build | 35 pages，成功 |
-| verify-build | OK：最大 HTML 40,175 B；字体 99 个；RSS 8 item；sitemap 不含 /douyin/ |
-| 首页 | 14,683 B（gzip 4,804 B），原先约 390 KB |
-| 主 CSS | 144,178 B（gzip 42,087 B，含 101 条 @font-face），外链且一年 immutable |
-| 自托管字体 | 99 × woff2，共 4.5 MB；构建/运行不再请求 Google Fonts |
+| verify-build | OK：最大 HTML 40,273 B；字体 2 个；RSS 8 item；sitemap 不含 /douyin/ |
+| 首页 | 14,781 B（gzip 4,817 B），原先约 390 KB |
+| 主 CSS | 53,481 B（gzip 9,592 B，含 4 条 @font-face），外链且一年 immutable |
+| 自托管字体 | 2 × woff2，共约 0.46 MB（站点级子集 + Latin）；首访字体流量约 460 KB，原先 0.8–1.2 MB |
 | RSS | `/rss.xml` 带 language、lastBuildDate、generator；head 里 autodiscovery 已修正为无尾斜杠 |
 | 其它 | 文章 og:type=article 且 JSON-LD 补全；关于页目录 12 章全覆盖；List 50 语义修正；404 noindex 且无 canonical；导航 aria-current；主题色；字体预加载；`_headers` 增加安全响应头 |
 
 仍未解决 / 下一步：
 
-- **中文字体单页流量仍偏大**：首页约 830 KB、关于页/长文页约 1.2 MB、照片页约 1.1 MB（98 个 unicode-range 子集按页面字符计算）。下一步建议用完整 Noto Sans SC 变量字体做站点级子集（1–2 个 woff2，约 250–400 KB），需要 fonttools 或 `subset-font` 构建步骤。
+- 中文字体首访流量已从 0.8–1.2 MB 降到约 0.46 MB（单文件、可长期缓存）。若要进一步下降，可改为按页子集（构建期引入字体工具，暂未做）。
 - Cloudflare 控制台的 4 项（见上节）。
 - `/about` 等无尾斜杠 URL 目前由 Workers 返回 307，已在 `wrangler.jsonc` 设置 `html_handling: "force-trailing-slash"`（部署后应变 308，需线上复核）。
 - 标签页内容仍偏薄（仅 4 个标签、8 篇文章），文章数到约 20 篇时再做归档/搜索。
-

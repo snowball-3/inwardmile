@@ -42,8 +42,8 @@ const rssHref = new URL(
 ).href;
 const sitemapHref = new URL(getAssetPath("sitemap-index.xml"), siteURL).href;
 
-// Preload the first @font-face file (Google Sans Code, used by the header/meta type).
-const preloadFont = fontsCss.match(/url\("(\/fonts\/[^"]+\.woff2)"\)/)?.[1];
+// Preload self-hosted font files (Google Sans Code + the Noto Sans SC site subset).
+const preloadFonts = [...fontsCss.matchAll(/url\("(\/fonts\/[^"]+\.woff2)"\)/g)].map(match => match[1]);
 
 const websiteStructuredData = {
   "@context": "https://schema.org",
@@ -71,15 +71,15 @@ const websiteStructuredData = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
     {
-      preloadFont && (
+      preloadFonts.map(href => (
         <link
           rel="preload"
-          href={preloadFont}
+          href={href}
           as="font"
           type="font/woff2"
           crossorigin
         />
-      )
+      ))
     }
     {!noCanonical && <link rel="canonical" href={canonicalURL} />}
     <meta name="generator" content={Astro.generator} />

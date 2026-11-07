@@ -6,12 +6,17 @@
  *  - font CSS is external (no 100KB+ @font-face blocks inside every HTML page)
  *  - HTML stays small enough for a text-first site
  *  - feed / sitemap / robots / 404 exist with the expected basics
+ *  - every rendered character is covered by the site-level font subset
+ *    (otherwise the build prints a warning: regenerate with
+ *     `python scripts/subset-site-font.py`)
  */
 import { readdir, readFile, access } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 const DIST = path.resolve("dist");
 const failures = [];
+const warnings = [];
 const notes = [];
 
 async function exists(p) {
@@ -38,6 +43,7 @@ if (htmlFiles.length === 0) failures.push("dist 中没有 HTML，构建产物异
 
 let maxHtmlBytes = 0;
 let maxHtmlFile = "";
+const renderedChars = new Set();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
   const bytes = Buffer.byteLength(html);
@@ -49,6 +55,15 @@ for (const file of htmlFiles) {
     failures.push(`内联字体 CSS 回到 HTML：${path.relative(DIST, file)}`);
     break;
   }
+  const body = html.slice(html.indexOf("</head>") + 7);
+  const text = body
+    .replace(/<script[\s\S]*?<\/script>/g, " ")
+    .replace(/<style[\s\S]*?<\/style>/g, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<[^>]+>/g, " ");
+  for (const char of text) {
+    if (!/\s/.test(char)) renderedChars.add(char);
+  }
 }
 notes.push(`HTML 页面 ${htmlFiles.length} 个，最大 ${maxHtmlBytes} B（${maxHtmlFile}）`);
 if (maxHtmlBytes > 60_000) {
@@ -56,18 +71,48 @@ if (maxHtmlBytes > 60_000) {
 }
 
 const fontsDir = path.join(DIST, "fonts");
-const fontFiles = await exists(fontsDir)
+const fontFiles = (await exists(fontsDir))
   ? (await readdir(fontsDir)).filter(f => f.endsWith(".woff2"))
   : [];
-if (fontFiles.length < 90) {
-  failures.push(`dist/fonts 字体文件只有 ${fontFiles.length} 个（需要 ≥ 90）`);
-} else {
-  notes.push(`自托管字体文件 ${fontFiles.length} 个`);
+const requiredFonts = ["noto-sans-sc-site.woff2", "408661687ee6f3ed.woff2"];
+for (const name of requiredFonts) {
+  if (!fontFiles.includes(name)) failures.push(`dist/fonts 缺少 ${name}`);
+}
+if (fontFiles.length > 8) {
+  failures.push(`dist/fonts 有 ${fontFiles.length} 个字体文件（应只有自托管子集，≤ 8）`);
+}
+notes.push(`自托管字体文件 ${fontFiles.length} 个`);
+
+const cssFiles = await walk(path.join(DIST, "_astro"), f => f.endsWith(".css"));
+for (const cssFile of cssFiles) {
+  const css = await readFile(cssFile, "utf8");
+  const refs = [...css.matchAll(/url\("?\/fonts\/([^")]+)"?\)/g)].map(m => m[1]);
+  for (const ref of new Set(refs)) {
+    if (!fontFiles.includes(ref)) {
+      failures.push(`CSS 引用了不存在的字体：/fonts/${ref}`);
+    }
+  }
 }
 
 const htmlWithStylesheet = await readFile(path.join(DIST, "index.html"), "utf8");
 if (!/rel="stylesheet" href="\/_astro\/.+\.css"/.test(htmlWithStylesheet)) {
   failures.push("首页没有外部样式表（字体 CSS 可能又内联了）");
+}
+
+// Font subset coverage (warning only; fallback is the system CJK font).
+const charsetFile = path.join("scripts", "font-subset-chars.txt");
+if (existsSync(charsetFile)) {
+  const covered = new Set((await readFile(charsetFile, "utf8")).split(""));
+  const missing = [...renderedChars].filter(char => !covered.has(char));
+  if (missing.length > 0) {
+    warnings.push(
+      `有 ${missing.length} 个新字符不在字体子集内：${missing.slice(0, 20).join("")} — 运行 \`python scripts/subset-site-font.py\` 重新生成`
+    );
+  } else {
+    notes.push(`字体子集覆盖全部 ${renderedChars.size} 个渲染字符`);
+  }
+} else {
+  warnings.push("缺少 scripts/font-subset-chars.txt，跳过字体覆盖检查");
 }
 
 const feed = path.join(DIST, "rss.xml");
@@ -109,6 +154,7 @@ if (!(await exists(headers))) {
 if (!(await exists(path.join(DIST, "404.html")))) failures.push("缺少 404.html");
 
 for (const note of notes) console.log(`[verify-build] ${note}`);
+for (const warning of warnings) console.warn(`[verify-build] WARN: ${warning}`);
 if (failures.length > 0) {
   for (const failure of failures) console.error(`[verify-build] FAIL: ${failure}`);
   process.exit(1);
