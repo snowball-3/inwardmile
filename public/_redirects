@@ -1,3 +1,7 @@
+# Legacy/mistaken feed paths
+/rss.xml/ /rss.xml 301
+/feed /rss.xml 301
+
 # Inward Mile share links
 /s/expensive /writing/2026-08-25-understanding-is-expensive/?utm_source=douyin&utm_medium=shortlink&utm_campaign=article_share 302
 /s/first /writing/2026-08-22-publish-the-first-post/?utm_source=douyin&utm_medium=shortlink&utm_campaign=article_share 302

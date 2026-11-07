@@ -11,7 +11,12 @@ const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
 ---
 
-<Layout title={`${t.notFound.title} | ${config.site.title}`}>
+<Layout
+  title={`${t.notFound.title} | ${config.site.title}`}
+  description="这个页面不存在。可以回到首页，或从文章、照片、关于继续浏览 Inward Mile。"
+  noindex
+  noCanonical
+>
   <Header />
 
   <main
@@ -28,6 +33,23 @@ const t = useTranslations(locale);
       >
         {t.notFound.goHome}
       </LinkButton>
+      <nav
+        aria-label="常用入口"
+        class="font-meta flex flex-wrap gap-x-6 gap-y-2 text-sm"
+      >
+        <a href={getRelativeLocaleUrl(locale, "writing")} class="editorial-link"
+          >文章</a
+        >
+        <a href={getRelativeLocaleUrl(locale, "photos")} class="editorial-link"
+          >照片</a
+        >
+        <a href={getRelativeLocaleUrl(locale, "list-50")} class="editorial-link"
+          >List 50</a
+        >
+        <a href={getRelativeLocaleUrl(locale, "about")} class="editorial-link"
+          >关于</a
+        >
+      </nav>
     </div>
   </main>
 

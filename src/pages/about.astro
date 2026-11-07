@@ -18,14 +18,23 @@ const { Content, headings } = await render(about);
 const chapterLabels: Record<string, string> = {
   毕业以后: "成长与经历",
   工程: "工程",
+  我见过规则背后的现实: "规则背后的现实",
   我正在转向量化: "现在",
   "AI、独处与生活": "生活",
+  我喜欢在路上: "在路上",
+  野心: "野心",
+  家人与关系: "家人与关系",
+  我的狗: "我的狗",
+  一些还没有解决的事: "未解决的事",
   "Inward Mile": "这个网站",
   联系: "联系",
 };
-const chapters = headings.filter(
-  heading => heading.depth === 2 && chapterLabels[heading.text]
-);
+const chapters = headings
+  .filter(heading => heading.depth === 2)
+  .map(heading => ({
+    ...heading,
+    label: chapterLabels[heading.text] ?? heading.text,
+  }));
 ---
 
 <Layout
@@ -49,7 +58,7 @@ const chapters = headings.filter(
                 href={`#${chapter.slug}`}
                 class="text-muted-foreground hover:text-accent-strong decoration-border underline underline-offset-4"
               >
-                {chapterLabels[chapter.text]}
+                {chapter.label}
               </a>
             </li>
           ))

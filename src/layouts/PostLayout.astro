@@ -1,45 +1,74 @@
 ---
 import Layout from "./Layout.astro";
 import config from "@/config";
+import { getAssetPath } from "@/utils/withBase";
 
 type Props = {
+  /** Full page title, used for <title> and og:title. */
   title?: string;
+  /** Article title only, used in structured data (no site suffix). */
+  headline?: string;
   description?: string;
   ogImage?: string;
   canonicalURL?: string;
   pubDatetime?: Date;
   modDatetime?: Date | null;
+  tags?: string[];
 };
 
 const { site } = config;
 
-const { title, description, ogImage, canonicalURL, pubDatetime, modDatetime } =
-  Astro.props;
+const {
+  title,
+  headline,
+  description,
+  ogImage,
+  canonicalURL,
+  pubDatetime,
+  modDatetime,
+  tags = [],
+} = Astro.props;
 
 const metaDescription = description || site.description;
+const pageUrl = canonicalURL ?? new URL(Astro.url.pathname, Astro.site).href;
+const imagePath = ogImage ?? getAssetPath(site.ogImage);
+const imageURL = new URL(imagePath, Astro.site ?? Astro.url).href;
 
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
-  headline: title ?? site.title,
-  image: ogImage,
+  headline: headline ?? title ?? site.title,
+  description: metaDescription,
+  image: imageURL,
+  url: pageUrl,
+  mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
+  inLanguage: site.lang,
   ...(pubDatetime && { datePublished: pubDatetime.toISOString() }),
   ...(modDatetime && { dateModified: modDatetime.toISOString() }),
+  ...(tags.length > 0 && { keywords: tags.join(", ") }),
   author: [
     {
       "@type": "Person",
       name: site.author,
-      ...(site.profile && { url: site.profile }),
+      ...(site.profile && { url: new URL(site.profile, Astro.site).href }),
     },
   ],
+  publisher: {
+    "@type": "Person",
+    name: site.author,
+    ...(site.profile && { url: new URL(site.profile, Astro.site).href }),
+  },
 };
 ---
 
-<Layout {title} description={metaDescription} {ogImage} {canonicalURL}>
+<Layout
+  title={title}
+  description={metaDescription}
+  ogImage={imagePath}
+  {canonicalURL}
+  ogType="article"
+>
   <Fragment slot="head">
-    <!-- Override og:type for article pages -->
-    <meta property="og:type" content="article" />
-
     {
       pubDatetime && (
         <meta
@@ -56,6 +85,7 @@ const structuredData = {
         />
       )
     }
+    {tags.map(tag => <meta property="article:tag" content={tag} />)}
 
     <script
       type="application/ld+json"

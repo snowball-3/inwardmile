@@ -26,6 +26,7 @@ const { Content } = await render(post);
 const {
   title,
   description,
+  ogImage,
   pubDatetime,
   modDatetime,
   timezone,
@@ -37,10 +38,18 @@ const shareUrl = canonicalURL ?? new URL(Astro.url.pathname, Astro.site).href;
 const shortUrl = shareCode
   ? new URL(`/s/${shareCode}`, config.site.url).href
   : undefined;
-const otherPosts = getSortedPosts(await getCollection("posts")).filter(
-  candidate => candidate.id !== post.id
-);
-const nextPost = otherPosts
+const resolvedOgImage =
+  typeof ogImage === "string" ? ogImage : ogImage?.src ?? undefined;
+
+const posts = getSortedPosts(await getCollection("posts"));
+const postIndex = posts.findIndex(candidate => candidate.id === post.id);
+const newerPost = postIndex > 0 ? posts[postIndex - 1] : undefined;
+const olderPost =
+  postIndex >= 0 && postIndex < posts.length - 1
+    ? posts[postIndex + 1]
+    : undefined;
+const nextPost = posts
+  .filter(candidate => candidate.id !== post.id)
   .map(candidate => ({
     post: candidate,
     sharedTags: candidate.data.tags.filter(tag => tags.includes(tag)).length,
@@ -50,10 +59,13 @@ const nextPost = otherPosts
 
 <PostLayout
   title={`${title} | ${config.site.title}`}
+  headline={title}
   {description}
+  ogImage={resolvedOgImage}
   {canonicalURL}
   {pubDatetime}
   {modDatetime}
+  {tags}
 >
   <Header />
   <main id="main-content" class="app-layout pt-10 pb-12 sm:pt-14">
@@ -85,6 +97,43 @@ const nextPost = otherPosts
     <article class="app-prose mt-6 max-w-2xl">
       <Content />
     </article>
+
+    <nav
+      aria-label="文章导航"
+      class="border-border mt-12 flex max-w-2xl flex-col gap-4 border-t pt-6 sm:flex-row sm:justify-between"
+    >
+      {
+        olderPost ? (
+          <a
+            href={getPostUrl(olderPost.id, olderPost.filePath, Astro.currentLocale)}
+            class="group font-meta text-muted-foreground hover:text-accent-strong text-sm"
+          >
+            ← 上一篇
+            <span class="text-foreground mt-1 block font-semibold">
+              {olderPost.data.title}
+            </span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        newerPost ? (
+          <a
+            href={getPostUrl(newerPost.id, newerPost.filePath, Astro.currentLocale)}
+            class="group font-meta text-muted-foreground hover:text-accent-strong text-sm sm:text-right"
+          >
+            下一篇 →
+            <span class="text-foreground mt-1 block font-semibold">
+              {newerPost.data.title}
+            </span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+    </nav>
+
     {
       nextPost && (
         <aside
@@ -102,9 +151,9 @@ const nextPost = otherPosts
             )}
             class="group mt-4 block"
           >
-            <h2 class="text-foreground group-hover:text-accent-strong decoration-border text-xl font-semibold underline underline-offset-4 transition-colors">
+            <p class="text-foreground group-hover:text-accent-strong decoration-border text-xl font-semibold underline underline-offset-4 transition-colors">
               {nextPost.data.title}
-            </h2>
+            </p>
             <p class="text-muted-foreground mt-2 text-sm leading-7">
               {nextPost.data.description}
             </p>
