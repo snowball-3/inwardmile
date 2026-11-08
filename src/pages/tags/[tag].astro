@@ -36,7 +36,7 @@ const { tagName, posts } = Astro.props;
 
 <Layout
   title={`#${tagName} | ${config.site.title}`}
-  description={`标签“${tagName}”下的文章。`}
+  description={`Inward Mile 中关于“${tagName}”的文章合集，共 ${posts.length} 篇。`}
 >
   <Header />
   <Main pageTitle={`#${tagName}`} pageDesc={`${posts.length} 篇文章`}>

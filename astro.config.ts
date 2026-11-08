@@ -1,7 +1,6 @@
 import {
   defineConfig,
   envField,
-  fontProviders,
   svgoOptimizer,
 } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
@@ -21,7 +20,13 @@ import config from "./astro-paper.config";
 
 export default defineConfig({
   site: config.site.url,
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    // /douyin/ is a campaign landing page with UTM links; keep it out of the sitemap.
+    sitemap({
+      filter: page => !new URL(page).pathname.startsWith("/douyin"),
+    }),
+  ],
   i18n: {
     locales: ["zh-CN"],
     defaultLocale: "zh-CN",
@@ -52,26 +57,6 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
-  fonts: [
-    {
-      name: "Google Sans Code",
-      cssVariable: "--font-google-sans-code",
-      provider: fontProviders.google(),
-      fallbacks: [],
-      weights: [300, 400, 500, 600, 700],
-      styles: ["normal", "italic"],
-      formats: ["woff", "ttf"],
-    },
-    {
-      name: "Noto Sans SC",
-      cssVariable: "--font-source-han-sans",
-      provider: fontProviders.google(),
-      fallbacks: ["sans-serif"],
-      weights: [400, 500, 600, 700],
-      styles: ["normal"],
-      formats: ["woff2"],
-    },
-  ],
   env: {
     schema: {
       PUBLIC_GOOGLE_SITE_VERIFICATION: envField.string({

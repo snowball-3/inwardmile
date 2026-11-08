@@ -67,6 +67,7 @@ const nav = [
             <li>
               <a
                 href={getRelativeLocaleUrl(locale, item.href)}
+                aria-current={isActive(item.path) ? "page" : undefined}
                 class:list={[
                   "block border-b-2 px-1 py-3 text-center text-xs font-semibold whitespace-nowrap transition-colors sm:px-1 sm:py-2 sm:text-sm",
                   {

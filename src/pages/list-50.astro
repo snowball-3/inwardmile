@@ -16,17 +16,25 @@ const statusLabel = {
 ---
 
 <Layout
-  title={`${list50.title} | ${config.site.title}`}
-  description={list50.description}
+  title={`${list50.title} · 人生清单 | ${config.site.title}`}
+  description={`Mile 的人生清单 50：关于量化、家庭、旅行、写作与慈善的长期目标。目前列出 ${listed} 条，完成 ${completed} 项。`}
 >
   <Header />
   <Main pageTitle={list50.title} pageDesc={list50.subtitle}>
     <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <p class="font-meta text-accent text-5xl font-bold tracking-[-0.08em]">
-        {listed}<span class="text-muted-foreground">/50</span>
-      </p>
+      <div>
+        <p
+          class="font-meta text-accent text-5xl font-bold tracking-[-0.08em]"
+          aria-label={`已列出 ${listed} 条，完成 ${completed} 项，共 50 项`}
+        >
+          {listed}<span class="text-muted-foreground">/50</span>
+        </p>
+        <p class="font-meta text-muted-foreground mt-2 text-xs">
+          已列出 · 完成 {completed} 项
+        </p>
+      </div>
       <p class="font-meta text-muted-foreground text-xs">
-        已完成 {completed} 项 · 最近更新：{list50.updatedAt}
+        最近更新：{list50.updatedAt}
       </p>
     </div>
 

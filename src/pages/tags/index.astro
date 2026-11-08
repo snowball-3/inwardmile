@@ -14,7 +14,10 @@ const posts = getSortedPosts(
 const tags = getUniqueTags(posts);
 ---
 
-<Layout title={`标签 | ${config.site.title}`} description="按主题浏览文章。">
+<Layout
+  title={`标签 | ${config.site.title}`}
+  description="Inward Mile 的主题标签索引：人性观察、生命观察、人物观察与随笔，按主题回看全部文章。"
+>
   <Header />
   <Main pageTitle="标签" pageDesc="沿着主题重访文章，也看见思考之间的连接。">
     {

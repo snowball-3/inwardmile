@@ -181,7 +181,7 @@ const displayDate = new Intl.DateTimeFormat("zh-CN", {
     context.font = "700 38px " + computedFont;
     context.fillText("Inward Mile", 122, 125);
     context.fillStyle = muted;
-    context.font = "500 28px " + computedFont;
+    context.font = "400 28px " + computedFont;
     context.fillText(date, 122, 162);
 
     context.fillStyle = foreground;
@@ -270,14 +270,14 @@ const displayDate = new Intl.DateTimeFormat("zh-CN", {
     context.font = "700 34px " + computedFont;
     context.fillText("扫码阅读全文", 76, 1654 + footerShift);
     context.fillStyle = muted;
-    context.font = "500 27px " + computedFont;
+    context.font = "400 27px " + computedFont;
     context.fillText(
       shareLink.replace(/^https?:\/\//, ""),
       76,
       1704 + footerShift
     );
     context.fillStyle = accent;
-    context.font = "600 30px " + computedFont;
+    context.font = "700 30px " + computedFont;
     context.fillText("Go inward. Go deeper.", 76, 1858 + footerShift);
 
     const blob = await new Promise<Blob>((resolve, reject) => {

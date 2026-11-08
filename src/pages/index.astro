@@ -10,6 +10,7 @@ import { getPostUrl } from "@/utils/getPostPaths";
 import { list50 } from "@/data/list50";
 import { now } from "@/data/now";
 import { quote } from "@/data/quote";
+import config from "@/config";
 
 const posts = getSortedPosts(
   await getCollection("posts", ({ data }) => !data.draft)
@@ -21,6 +22,7 @@ const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
 );
 const latestPhoto = photos[0];
 const listed = list50.items.length;
+const completed = list50.items.filter(item => item.status === "done").length;
 
 type RecentUpdate = {
   kind: "文章" | "照片" | "清单";
@@ -59,7 +61,10 @@ const recentUpdates: RecentUpdate[] = [
   .slice(0, 5);
 ---
 
-<Layout>
+<Layout
+  title={`${config.site.title}｜记录思考、行走与改变我的事`}
+  description="Mile 的个人网站：记录思考、行走与一路上改变过我的事，也记录正在转向 AI、编程与量化的日常。"
+>
   <Header />
 
   <main id="main-content" class="app-layout my-1 pb-8">
@@ -152,11 +157,17 @@ const recentUpdates: RecentUpdate[] = [
 
     <section id="list-50" class="border-border border-b pt-12 pb-6">
       <h2 class="text-2xl font-bold tracking-tight">{list50.title}</h2>
-      <p
-        class="font-meta text-accent mt-6 text-5xl font-bold tracking-[-0.08em]"
-      >
-        {listed}<span class="text-muted-foreground">/50</span>
-      </p>
+      <div class="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+        <p
+          class="font-meta text-accent text-5xl font-bold tracking-[-0.08em]"
+          aria-label={`已列出 ${listed} 条，完成 ${completed} 项，共 50 项`}
+        >
+          {listed}<span class="text-muted-foreground">/50</span>
+        </p>
+        <p class="font-meta text-muted-foreground text-xs">
+          已列出 · 完成 {completed} 项
+        </p>
+      </div>
       <p class="mt-4 leading-7 font-medium">{list50.subtitle}</p>
       <a href="/list-50/" class="editorial-link mt-8 text-sm">查看清单 →</a>
     </section>

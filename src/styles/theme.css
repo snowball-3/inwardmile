@@ -10,6 +10,9 @@
   --color-border: var(--border);
   --font-app: var(--font-source-han-sans);
   --font-meta: var(--font-google-sans-code);
+  /* Recommended font tier: only ship 400/700; map Tailwind medium/semibold onto them */
+  --font-weight-medium: 400;
+  --font-weight-semibold: 700;
 }
 
 /* Light theme values */

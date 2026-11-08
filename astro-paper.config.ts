@@ -21,5 +21,10 @@ export default defineAstroPaperConfig({
       url: "/about/#联系",
       linkTitle: "联系 Mile",
     },
+    {
+      name: "rss",
+      url: "/rss.xml",
+      linkTitle: "订阅 RSS",
+    },
   ],
 });

@@ -1,9 +1,10 @@
 ---
-import { Font } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { getAssetPath } from "@/utils/withBase";
 import config from "@/config";
+import fontsCss from "@/styles/fonts.css?raw";
+import "@/styles/fonts.css";
 import "@/styles/global.css";
 
 type Props = {
@@ -11,22 +12,52 @@ type Props = {
   description?: string;
   ogImage?: string;
   canonicalURL?: string;
+  ogType?: "website" | "article";
+  imageWidth?: number;
+  imageHeight?: number;
+  noindex?: boolean;
+  noCanonical?: boolean;
 };
 
 const { site } = config;
+const locale = Astro.currentLocale ?? site.lang;
+const siteURL = Astro.site ?? Astro.url;
 
 const {
   title = site.title,
   description = site.description,
   ogImage = getAssetPath(site.ogImage),
-  canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
+  canonicalURL = new URL(Astro.url.pathname, siteURL).href,
+  ogType = "website",
+  imageWidth = 1200,
+  imageHeight = 630,
+  noindex = false,
+  noCanonical = false,
 } = Astro.props;
 
-const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
-const rssHref = getRelativeLocaleUrl(
-  Astro.currentLocale ?? config.site.lang,
-  "rss.xml"
-);
+const socialImageURL = new URL(ogImage, siteURL).href;
+const rssHref = new URL(
+  getRelativeLocaleUrl(locale, "rss.xml").replace(/\/+$/, ""),
+  siteURL
+).href;
+const sitemapHref = new URL(getAssetPath("sitemap-index.xml"), siteURL).href;
+
+// Preload self-hosted font files (Google Sans Code + the Noto Sans SC site subset).
+const preloadFonts = [...fontsCss.matchAll(/url\("(\/fonts\/[^"]+\.woff2)"\)/g)].map(match => match[1]);
+
+const websiteStructuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: site.title,
+  url: new URL(getRelativeLocaleUrl(locale, ""), siteURL).href,
+  description: site.description,
+  inLanguage: site.lang,
+  publisher: {
+    "@type": "Person",
+    name: site.author,
+    ...(site.profile && { url: new URL(site.profile, siteURL).href }),
+  },
+};
 ---
 
 <!doctype html>
@@ -39,30 +70,39 @@ const rssHref = getRelativeLocaleUrl(
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
-    <link rel="canonical" href={canonicalURL} />
+    {
+      preloadFonts.map(href => (
+        <link
+          rel="preload"
+          href={href}
+          as="font"
+          type="font/woff2"
+          crossorigin
+        />
+      ))
+    }
+    {!noCanonical && <link rel="canonical" href={canonicalURL} />}
     <meta name="generator" content={Astro.generator} />
-
-    <!-- Font -->
-    <Font
-      cssVariable="--font-google-sans-code"
-      preload={[{ subset: "latin", weight: 400, style: "normal" }]}
-    />
-    <Font cssVariable="--font-source-han-sans" />
 
     <!-- Primary meta -->
     <title>{title}</title>
     <meta name="title" content={title} />
     <meta name="description" content={description} />
     <meta name="author" content={site.author} />
-    <link rel="sitemap" href={getAssetPath("sitemap-index.xml")} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="sitemap" href={sitemapHref} />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={socialImageURL} />
+    <meta property="og:image:width" content={String(imageWidth)} />
+    <meta property="og:image:height" content={String(imageHeight)} />
+    <meta property="og:image:alt" content={title} />
+    <meta property="og:locale" content="zh_CN" />
 
     <!-- Twitter / X -->
     <meta property="twitter:card" content="summary_large_image" />
@@ -76,10 +116,16 @@ const rssHref = getRelativeLocaleUrl(
       rel="alternate"
       type="application/rss+xml"
       title={site.title}
-      href={new URL(rssHref, Astro.site)}
+      href={rssHref}
     />
 
-    <meta name="theme-color" content="" />
+    <meta name="theme-color" content="#fffdf8" />
+
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(websiteStructuredData)}
+    />
 
     <!-- Extra head content injected by child layouts (e.g. JSON-LD, article meta) -->
     <slot name="head" />
@@ -127,18 +173,5 @@ const rssHref = getRelativeLocaleUrl(
     class="bg-background font-app text-foreground selection:bg-accent selection:text-accent-foreground flex min-h-svh flex-col"
   >
     <slot />
-    <script is:inline>
-      const theme = document.querySelector('meta[name="theme-color"]');
-      const background = getComputedStyle(document.body).backgroundColor;
-      theme?.setAttribute("content", background);
-    </script>
-    <!-- Cloudflare Web Analytics -->
-    <script
-      is:inline
-      type="module"
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon='{"token":"d013d7dce3ce47e787e427d11fd2f450"}'
-    ></script>
-    <!-- End Cloudflare Web Analytics -->
   </body>
 </html>

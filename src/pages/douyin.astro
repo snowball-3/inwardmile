@@ -23,9 +23,13 @@ const withDouyinSource = (path: string) => {
 };
 ---
 
-<Layout description={config.site.description}>
+<Layout
+  title={`从抖音来的朋友 | ${config.site.title}`}
+  description="Mile 的抖音主页：最近发布的文章、照片与近况。从这里进入 Inward Mile。"
+  noindex
+>
   <Header />
-  <Main pageTitle="Inward Mile" pageDesc={config.site.description}>
+  <Main pageTitle="Inward Mile" pageDesc="记录思考、行走，以及一路上改变过我的事。">
     <section aria-labelledby="latest-writing">
       <p class="font-meta text-accent text-xs font-semibold tracking-[0.12em]">
         FROM DOUYIN
