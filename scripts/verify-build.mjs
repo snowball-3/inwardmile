@@ -8,7 +8,7 @@
  *  - feed / sitemap / robots / 404 exist with the expected basics
  *  - every rendered character is covered by the site-level font subset
  *    (otherwise the build prints a warning: regenerate with
- *     `python scripts/subset-site-font.py`)
+ *     `python scripts/subset-site-font.py ZhuqueFangsong-Regular.ttf`)
  */
 import { readdir, readFile, access } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -74,7 +74,7 @@ const fontsDir = path.join(DIST, "fonts");
 const fontFiles = (await exists(fontsDir))
   ? (await readdir(fontsDir)).filter(f => f.endsWith(".woff2"))
   : [];
-const requiredFonts = ["noto-sans-sc-site.woff2", "408661687ee6f3ed.woff2"];
+const requiredFonts = ["zhuque-fangsong-1212.woff2", "408661687ee6f3ed.woff2"];
 for (const name of requiredFonts) {
   if (!fontFiles.includes(name)) failures.push(`dist/fonts 缺少 ${name}`);
 }
@@ -106,7 +106,7 @@ if (existsSync(charsetFile)) {
   const missing = [...renderedChars].filter(char => !covered.has(char));
   if (missing.length > 0) {
     warnings.push(
-      `有 ${missing.length} 个新字符不在字体子集内：${missing.slice(0, 20).join("")} — 运行 \`python scripts/subset-site-font.py\` 重新生成`
+      `有 ${missing.length} 个新字符不在字体子集内：${missing.slice(0, 20).join("")} — 运行 \`python scripts/subset-site-font.py ZhuqueFangsong-Regular.ttf\` 重新生成`
     );
   } else {
     notes.push(`字体子集覆盖全部 ${renderedChars.size} 个渲染字符`);

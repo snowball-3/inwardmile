@@ -1,0 +1,111 @@
+---
+import { Image } from "astro:assets";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import { moments } from "@/data/now";
+export function getStaticPaths() {
+  return ["daily", "now", "notes"].map(journal => ({ params: { journal } }));
+}
+const tabs = [
+  ["daily", "全部"],
+  ["now", "NOW"],
+  ["notes", "随记"],
+];
+const mode = Astro.params.journal;
+const filtered = moments.filter(m => mode === "daily" || m.kind === mode);
+const label = tabs.find(([id]) => id === mode)?.[1];
+---
+
+<Layout title={`日常 · ${label} | Inward Mile`}>
+  <Header />
+  <main class="app-layout" id="main-content">
+    <a class="text-sm" href="/">← 首页</a>
+    <h1>日常</h1>
+    <nav aria-label="日常分类">
+      {
+        tabs.map(([path, title]) => (
+          <a
+            href={`/${path}/`}
+            aria-current={mode === path ? "page" : undefined}
+          >
+            {title}
+          </a>
+        ))
+      }
+    </nav>
+    {
+      filtered.map(({ id, kind, date, place, text, photo }, i) => (
+        <>
+          {date.slice(0, 4) !== filtered[i - 1]?.date.slice(0, 4) && (
+            <h2>{date.slice(0, 4)}</h2>
+          )}
+          <section id={id}>
+            <a href={`/${kind}/#${id}`}>
+              {kind === "now" ? "NOW" : "随记"}　
+              <time datetime={date}>{date.slice(5).replace("-", ".")}</time>
+              {place}
+            </a>
+            <p>{text}</p>
+            {photo && <Image src={photo.src} alt={photo.alt} width={540} />}
+          </section>
+        </>
+      ))
+    }
+  </main>
+  <Footer />
+</Layout>
+<style>
+  main {
+    padding-block: 30px;
+  }
+  h1 {
+    font-size: 28px;
+    margin: 25px 0 16px;
+    font-weight: bold;
+  }
+  nav {
+    display: flex;
+    gap: 26px;
+    border-bottom: 1px solid #dfd9ce;
+    font-size: 14px;
+  }
+  nav a {
+    color: #666158;
+    padding: 5px 0 10px;
+  }
+  [aria-current] {
+    font-weight: 700;
+    color: #171717;
+    box-shadow: 0 2px currentColor;
+  }
+  h2 {
+    font: 600 21px Georgia;
+    margin: 32px 0 2px;
+  }
+  section {
+    padding: 19px 0 23px;
+    border-bottom: 1px solid var(--border);
+    scroll-margin: 18px;
+  }
+  section p {
+    margin-top: 7px;
+    white-space: pre-line;
+    line-height: 1.9;
+  }
+  section > a {
+    font-size: 13px;
+    color: #665f58;
+  }
+  section img {
+    width: min(260px, 78%);
+    max-height: 238px;
+    object-fit: contain;
+    object-position: left;
+    margin-top: 15px;
+  }
+  section:target {
+    border-left: 2px solid #a69881;
+    padding-left: 18px;
+  }
+</style>

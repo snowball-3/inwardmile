@@ -1,15 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import Socials from "./Socials.astro";
-import config from "@/config";
-
-type Props = {
-  noMarginTop?: boolean;
-} & HTMLAttributes<"footer">;
-
+type Props = { noMarginTop?: boolean } & HTMLAttributes<"footer">;
 const { noMarginTop = false, class: className, ...attrs } = Astro.props;
-
-const currentYear = new Date().getFullYear();
 ---
 
 <footer
@@ -17,12 +9,10 @@ const currentYear = new Date().getFullYear();
   {...attrs}
 >
   <div
-    class="text-muted-foreground flex flex-col gap-3 py-9 sm:flex-row sm:items-center sm:justify-between sm:py-12"
+    class="font-meta text-muted-foreground mt-9 flex items-center justify-between gap-2 border-t pt-5 pb-8 text-xs sm:text-[13px]"
   >
-    <div class="font-meta text-sm tracking-tight">
-      <span>&#169; {currentYear} {config.site.author}</span>
-      <span class="ms-2">Go inward. Go deeper.</span>
-    </div>
-    <Socials />
+    <a href="/">© Inward Mile</a><a href="/tags/">标签</a><span
+      class="hidden sm:inline">Go inward. Go deeper.</span
+    ><a href="/rss.xml">RSS</a>
   </div>
 </footer>
