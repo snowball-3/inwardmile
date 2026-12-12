@@ -1,10 +1,10 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import PostLayout from "@/layouts/PostLayout.astro";
+import PostResponse from "@/components/PostResponse.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Datetime from "@/components/Datetime.astro";
-import Tag from "@/components/Tag.astro";
 import ArticleShare from "@/components/ArticleShare.astro";
 import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
@@ -41,7 +41,7 @@ const shortUrl = shareCode
 const resolvedOgImage =
   typeof ogImage === "string" ? ogImage : ogImage?.src ?? undefined;
 
-const posts = getSortedPosts(await getCollection("posts"));
+const posts = getSortedPosts(await getCollection("posts", ({ data }) => !data.draft));
 const postIndex = posts.findIndex(candidate => candidate.id === post.id);
 const newerPost = postIndex > 0 ? posts[postIndex - 1] : undefined;
 const olderPost =
@@ -68,35 +68,20 @@ const nextPost = posts
   {tags}
 >
   <Header />
-  <main id="main-content" class="app-layout pt-10 pb-12 sm:pt-14">
+  <main id="main-content" class="app-layout max-w-[662px] pt-10 pb-12">
     <a
       href="/writing/"
       class="font-meta text-accent-strong text-xs font-semibold hover:underline"
       >← 全部文章</a
     >
-    <header class="max-w-2xl py-8">
+    <header class="pt-7">
+      <h1 class="mb-3 text-[27px] font-bold tracking-tight sm:text-[38px]">{title}</h1>
       <Datetime {pubDatetime} {modDatetime} {timezone} />
-      <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-        {title}
-      </h1>
-      {
-        description && (
-          <p class="text-muted-foreground mt-4 leading-7">{description}</p>
-        )
-      }
-      {
-        tags.length > 0 && (
-          <div class="mt-5 flex flex-wrap gap-x-4 gap-y-2">
-            {tags.map(tag => (
-              <Tag {tag} />
-            ))}
-          </div>
-        )
-      }
     </header>
-    <article class="app-prose mt-6 max-w-2xl">
+    <article class="app-prose mt-9 max-w-2xl text-base leading-[1.95] sm:text-[17px]">
       <Content />
     </article>
+    <PostResponse {title} />
 
     <nav
       aria-label="文章导航"

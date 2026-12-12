@@ -12,7 +12,7 @@ const isActive = (path: string) =>
   currentPath === path || currentPath.startsWith(`${path}/`);
 const nav = [
   { href: "writing", label: t.nav.posts, path: "/writing" },
-  { href: "tags", label: t.nav.tags, path: "/tags" },
+  { href: "notes", label: "随记", path: "/notes" },
   { href: "photos", label: t.nav.photos, path: "/photos" },
   { href: "list-50", label: t.nav.list50, path: "/list-50" },
   { href: "about", label: t.nav.about, path: "/about" },
@@ -29,7 +29,7 @@ const nav = [
 
 <header class="app-layout">
   <div
-    class="border-border flex flex-wrap items-center justify-between border-b sm:min-h-20 sm:flex-nowrap"
+    class="border-border flex flex-wrap items-center justify-between border-b sm:min-h-[86px] sm:flex-nowrap"
   >
     <a
       href={getRelativeLocaleUrl(locale, "")}
@@ -38,7 +38,7 @@ const nav = [
     >
       <span
         aria-hidden="true"
-        class="block size-9 shadow-[3px_3px_0_#171717] transition-transform group-hover:-translate-y-0.5"
+        class="block size-[26px] sm:size-8"
       >
         <svg viewBox="0 0 128 128" class="size-full" fill="none">
           <rect width="128" height="128" style="fill: var(--accent)"></rect>
@@ -54,14 +54,14 @@ const nav = [
         </svg>
       </span>
       <span
-        class="font-meta text-xl font-semibold tracking-[-0.04em] sm:text-2xl"
+        class="font-[Arial] text-[19px] font-bold tracking-[-0.04em] sm:text-[23px]"
       >
         {config.site.title}
       </span>
     </a>
 
     <nav aria-label="主导航" class="w-full sm:w-auto">
-      <ul class="grid grid-cols-5 sm:flex sm:items-center sm:gap-6">
+      <ul class="flex justify-between sm:items-center sm:gap-6">
         {
           nav.map(item => (
             <li>
@@ -69,12 +69,12 @@ const nav = [
                 href={getRelativeLocaleUrl(locale, item.href)}
                 aria-current={isActive(item.path) ? "page" : undefined}
                 class:list={[
-                  "block border-b-2 px-1 py-3 text-center text-xs font-semibold whitespace-nowrap transition-colors sm:px-1 sm:py-2 sm:text-sm",
+                  "block border-b-2 py-2 text-center text-[13px] whitespace-nowrap transition-colors sm:px-1 sm:py-2 sm:text-sm",
                   {
-                    "border-accent text-accent-strong": isActive(item.path),
+                    "border-foreground": isActive(item.path),
                   },
                   {
-                    "hover:border-accent/45 hover:text-accent-strong border-transparent":
+                    "hover:underline border-transparent":
                       !isActive(item.path),
                   },
                 ]}

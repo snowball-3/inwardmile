@@ -1,37 +1,19 @@
 #!/usr/bin/env python3
-"""Regenerate the site-level Noto Sans SC subset used by inwardmile.cn.
-
-Why: the site ships one self-hosted woff2 covering every character currently
-rendered (about 0.4 MB) instead of 98 Google Fonts unicode-range subsets
-(~4.5 MB in the repo, ~0.8–1.2 MB downloaded per page).
-
-When to run:
-  - after adding/editing content that introduces new Chinese characters
-  - the build prints a "[verify-build] 字体覆盖" warning when this is needed
-  - after changing fonts.css / font weights
-
-Requirements: Python 3.10+, `pip install fonttools brotli` (and network access
-to raw.githubusercontent.com for the 17 MB source font, cached under .cache/).
-
-Usage (from the repo root):
-    python scripts/subset-site-font.py
-    pnpm build
+"""Run python scripts/subset-site-font.py path/to/ZhuqueFangsong-Regular.ttf
+after editing content. Requires fonttools and brotli. Run pnpm build afterwards.
 """
 import html
 import os
 import re
 import subprocess
 import sys
-import urllib.request
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
 SRC = os.path.join(ROOT, "src")
-CACHE = os.path.join(ROOT, ".cache", "fonts")
-FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
-FULL_FONT = os.path.join(CACHE, "NotoSansSC-VF.ttf")
 OUT_DIR = os.path.join(ROOT, "public", "fonts")
-OUT_WOFF2 = os.path.join(OUT_DIR, "noto-sans-sc-site.woff2")
+OUT_WOFF2 = os.path.join(OUT_DIR, "zhuque-fangsong-1212.woff2")
 OUT_CHARS = os.path.join(ROOT, "scripts", "font-subset-chars.txt")
 
 CJK_RANGES = [
@@ -89,39 +71,35 @@ def collect_chars() -> str:
     return "".join(sorted(chars))
 
 
-def ensure_font() -> None:
-    os.makedirs(CACHE, exist_ok=True)
-    if os.path.exists(FULL_FONT):
-        print(f"[subset] using cached {FULL_FONT}")
-        return
-    print(f"[subset] downloading {FONT_URL} ...")
-    request = urllib.request.Request(FONT_URL, headers={"User-Agent": "inwardmile-font-subset"})
-    with urllib.request.urlopen(request, timeout=300) as response, open(FULL_FONT, "wb") as out:
-        out.write(response.read())
-    print(f"[subset] saved {os.path.getsize(FULL_FONT)} bytes")
-
-
 def main() -> None:
-    if not os.path.isdir(DIST):
-        sys.exit("[subset] dist/ not found — run `pnpm build` first.")
-    os.makedirs(OUT_DIR, exist_ok=True)
+    if len(sys.argv) != 2:
+        sys.exit("Supply the path to ZhuqueFangsong-Regular.ttf")
+    from fontTools.ttLib import TTFont
     chars = collect_chars()
+    with TTFont(sys.argv[1]) as font:
+        if font["name"].getDebugName(6) != "ZhuqueFangsong-Regular":
+            sys.exit("Expected ZhuqueFangsong-Regular.ttf")
+        missing = {ch for ch in chars if 0x4E00 <= ord(ch) <= 0x9FFF and ord(ch) not in font.getBestCmap()}
+        if missing:
+            print("System fallback: " + "".join(sorted(missing)))
+    os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(OUT_CHARS), exist_ok=True)
-    with open(OUT_CHARS, "w", encoding="utf-8") as handle:
+    with open(OUT_CHARS, "w", encoding="utf-8", newline="") as handle:
         handle.write(chars)
     print(f"[subset] charset: {len(chars)} chars ({sum(1 for c in chars if 0x4E00 <= ord(c) <= 0x9FFF)} CJK)")
 
-    ensure_font()
+
     command = [
         sys.executable,
         "-m",
         "fontTools.subset",
-        FULL_FONT,
+        sys.argv[1],
         f"--text-file={OUT_CHARS}",
         "--flavor=woff2",
         f"--output-file={OUT_WOFF2}",
         "--layout-features=*",
         "--no-hinting",
+        "--name-IDs=0,1,2,3,4,5,6,13,14",
         "--desubroutinize",
         "--drop-tables+=DSIG",
     ]

@@ -42,7 +42,7 @@ const rssHref = new URL(
 ).href;
 const sitemapHref = new URL(getAssetPath("sitemap-index.xml"), siteURL).href;
 
-// Preload self-hosted font files (Google Sans Code + the Noto Sans SC site subset).
+// Preload self-hosted font files (Google Sans Code + the Zhuque Fangsong site subset).
 const preloadFonts = [...fontsCss.matchAll(/url\("(\/fonts\/[^"]+\.woff2)"\)/g)].map(match => match[1]);
 
 const websiteStructuredData = {

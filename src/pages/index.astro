@@ -4,217 +4,300 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Datetime from "@/components/Datetime.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
-import { list50 } from "@/data/list50";
-import { now } from "@/data/now";
-import { quote } from "@/data/quote";
+import { moments } from "@/data/now";
 import config from "@/config";
 
-const posts = getSortedPosts(
-  await getCollection("posts", ({ data }) => !data.draft)
+const posts = getSortedPosts(await getCollection("posts")).slice(0, 3);
+const [album] = (await getCollection("photos", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDatetime.getTime() - a.data.pubDatetime.getTime()
 );
-const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
-  (a, b) =>
-    new Date(b.data.modDatetime ?? b.data.pubDatetime).valueOf() -
-    new Date(a.data.modDatetime ?? a.data.pubDatetime).valueOf()
-);
-const latestPhoto = photos[0];
-const listed = list50.items.length;
-const completed = list50.items.filter(item => item.status === "done").length;
-
-type RecentUpdate = {
-  kind: "文章" | "照片" | "清单";
-  title: string;
-  description: string;
-  href: string;
-  datetime: Date;
-  tags?: string[];
-};
-
-const recentUpdates: RecentUpdate[] = [
-  ...posts.map(post => ({
-    kind: "文章" as const,
-    title: post.data.title,
-    description: post.data.description,
-    href: getPostUrl(post.id, post.filePath, Astro.currentLocale),
-    datetime: new Date(post.data.modDatetime ?? post.data.pubDatetime),
-    tags: post.data.tags,
-  })),
-  ...photos.map(photo => ({
-    kind: "照片" as const,
-    title: photo.data.title,
-    description: photo.data.description,
-    href: `/photos/${photo.id}/`,
-    datetime: new Date(photo.data.modDatetime ?? photo.data.pubDatetime),
-  })),
-  {
-    kind: "清单" as const,
-    title: list50.title,
-    description: list50.subtitle,
-    href: "/list-50/",
-    datetime: new Date(`${list50.updatedAt}T00:00:00+08:00`),
-  },
-]
-  .sort((a, b) => b.datetime.valueOf() - a.datetime.valueOf())
-  .slice(0, 5);
+const now = moments.find(m => m.kind === "now");
+const notes = moments.filter(m => m.kind === "notes");
+const note = notes.find(m => m.featured) ?? notes[0];
+const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" });
 ---
 
 <Layout
   title={`${config.site.title}｜记录思考、行走与改变我的事`}
-  description="Mile 的个人网站：记录思考、行走与一路上改变过我的事，也记录正在转向 AI、编程与量化的日常。"
+  description="本站记录自己的思考、行走，以及一路上改变过我的事。"
 >
   <Header />
-
-  <main id="main-content" class="app-layout my-1 pb-8">
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
-        我是 Mile。
-      </h1>
-      <p class="max-w-2xl text-[17px] leading-8">
-        这不是我的真名。我喜欢独处，希望生活尽量安静，少被打扰。
+  <main class="app-layout journal" id="main-content">
+    <h1 class="sr-only">Inward Mile</h1>
+    <section class="intro">
+      <p class="signature">
+        <strong><span>S</span>terling</strong>，做过多年工程项目，现在研究
+        AI、编程与量化。<br
+          class="wrap"
+        />本站记录自己的思考、行走，以及一路上改变过我的事。
       </p>
-      <p class="mt-3 max-w-2xl text-[17px] leading-8">
-        做过多年工程项目，现在研究 AI、编程与量化。
-      </p>
-      <p class="mt-5 max-w-2xl text-[17px] leading-8">
-        我会记录自己的思考、行走，以及一路上改变过我的事。
-      </p>
-      <p class="mt-2 max-w-2xl text-[17px] leading-8">
-        以后也许能从中整理出一本书。即使不能，这些文字和照片也会留在这里。
-      </p>
-      <p class="text-muted-foreground mt-5 max-w-2xl text-[17px] leading-8">
-        我希望一直更新下去，不定期。可能隔一两天，也可能隔一两个月。
-      </p>
-      <div
-        class="font-meta mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm"
-      >
-        <span class="text-muted-foreground">{quote.text}</span>
-        {
-          quote.source && (
-            <span class="text-muted-foreground">— {quote.source}</span>
-          )
-        }
-        <a href="/about/" class="editorial-link">关于我 →</a>
-      </div>
-
-      <div class="border-border mt-8 border-t pt-5">
-        <p class="font-meta text-sm leading-7">
-          <span class="text-foreground font-semibold">NOW</span>
-          <span class="text-muted-foreground"> · </span>
-          {now.text}
-          <span class="text-muted-foreground">（更新于 {now.updatedAt}）</span>
-        </p>
-        <p class="font-meta text-muted-foreground mt-3 text-xs">
-          订阅更新：
-          <a href="/rss.xml" class="editorial-link">RSS</a>
-        </p>
-      </div>
-    </section>
-
-    <section
-      id="recent-updates"
-      class="border-border border-b pt-12 pb-6"
-      aria-labelledby="recent-updates-title"
-    >
-      <div class="mb-2 flex items-baseline justify-between gap-4">
-        <h2 id="recent-updates-title" class="text-2xl font-bold tracking-tight">
-          最近更新
-        </h2>
-        <a
-          href="/writing/"
-          class="font-meta text-muted-foreground hover:text-accent-strong text-xs underline underline-offset-4"
-          >全部文章 →</a
-        >
-      </div>
-      <ol>
-        {
-          recentUpdates.map(update => (
-            <li class="editorial-row group">
-              <h3 class="mt-1">
-                <a
-                  href={update.href}
-                  class="editorial-row-link after:absolute after:inset-0"
-                >
-                  {update.title}
-                </a>
-              </h3>
-              {update.description && (
-                <p class="text-muted-foreground mt-2 leading-7">
-                  {update.description}
-                </p>
-              )}
-              <div class="font-meta text-muted-foreground mt-3 flex items-center gap-3 text-xs">
-                <span>{update.kind}</span>
-                <Datetime pubDatetime={update.datetime} compact />
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-    </section>
-
-    <section id="list-50" class="border-border border-b pt-12 pb-6">
-      <h2 class="text-2xl font-bold tracking-tight">{list50.title}</h2>
-      <div class="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-        <p
-          class="font-meta text-accent text-5xl font-bold tracking-[-0.08em]"
-          aria-label={`已列出 ${listed} 条，完成 ${completed} 项，共 50 项`}
-        >
-          {listed}<span class="text-muted-foreground">/50</span>
-        </p>
-        <p class="font-meta text-muted-foreground text-xs">
-          已列出 · 完成 {completed} 项
-        </p>
-      </div>
-      <p class="mt-4 leading-7 font-medium">{list50.subtitle}</p>
-      <a href="/list-50/" class="editorial-link mt-8 text-sm">查看清单 →</a>
-    </section>
-
-    <section id="photos" class="pt-12 pb-6" aria-label="照片精选">
-      <div class="mb-6 flex items-baseline justify-between gap-4">
-        <h2 class="text-2xl font-bold tracking-tight">照片</h2>
-        <a href="/photos/" class="editorial-link font-meta text-xs"
-          >PHOTO JOURNAL →</a
-        >
-      </div>
       {
-        latestPhoto && (
-          <a
-            href={`/photos/${latestPhoto.id}/`}
-            class="group hover:bg-muted/70 -mx-3 flex max-w-xl items-start gap-5 px-3 py-3 transition-colors"
-          >
-            <div class="bg-muted aspect-[4/3] w-24 shrink-0 overflow-hidden sm:w-28">
-              <Image
-                src={latestPhoto.data.cover}
-                alt={
-                  latestPhoto.data.photos.find(
-                    photo => photo.src.src === latestPhoto.data.cover.src
-                  )?.alt ?? latestPhoto.data.title
-                }
-                widths={[160, 320]}
-                sizes="112px"
-                loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
-              />
+        now && (
+          <div class="now">
+            <div class="bar">
+              <>
+                <h2>NOW</h2>
+                <a href="/now/">往日记录 →</a>
+              </>
             </div>
-            <div>
-              <h3 class="text-foreground group-hover:text-accent-strong decoration-border text-lg font-semibold underline underline-offset-4 transition-colors">
-                {latestPhoto.data.title}
-              </h3>
-              <p class="font-meta text-muted-foreground mt-1 text-xs">
-                {latestPhoto.data.displayYear}
-              </p>
-              <p class="text-muted-foreground mt-2 leading-7">
-                {latestPhoto.data.description}
-              </p>
+            <div class="entry">
+              <>
+                <a href={`/now/#${now.id}`}>
+                  <time datetime={now.date}>
+                    {now.date.replaceAll("-", ".")}
+                  </time>
+                </a>
+                <p>{now.text}</p>
+              </>
             </div>
-          </a>
+          </div>
         )
       }
     </section>
-  </main>
-
-  <Footer />
+    <section id="writing">
+      <div class="bar"><h2>文章</h2><a href="/writing/">全部文章 →</a></div>
+      {
+        posts.map(post => {
+          const stamp = date.format(post.data.pubDatetime);
+          return (
+            <a
+              class="row"
+              href={getPostUrl(post.id, post.filePath, Astro.currentLocale)}
+            >
+              <>
+                <span>{post.data.title}</span>
+                <time datetime={stamp}>
+                  <span>{stamp.slice(0, 4)}.</span>
+                  {stamp.slice(5).replace("-", ".")}
+                </time>
+              </>
+            </a>
+          );
+        })
+      }
+    </section>
+    {
+      note && (
+        <section id="brief">
+          <div class="bar">
+            <>
+              <h2>随记</h2>
+              <a href="/notes/">全部随记 →</a>
+            </>
+          </div>
+          <a href={`/notes/#${note.id}`} class="mini">
+            <div>
+              <>
+                <time datetime={note.date}>
+                  {note.date.replaceAll("-", ".")}
+                  {note.place && "　" + note.place}
+                </time>
+                <p>{note.text}</p>
+              </>
+            </div>
+            {note.photo && (
+              <Image src={note.photo.src} alt={note.photo.alt} width={240} />
+            )}
+          </a>
+        </section>
+      )
+    }
+    {
+      album && (
+        <section id="photos">
+          <div class="bar">
+            <>
+              <h2>照片</h2>
+              <a href="/photos/">全部照片 →</a>
+            </>
+          </div>
+          <a class="thumb" href={`/photos/${album.id}/`}>
+            <>
+              <Image alt="" src={album.data.cover} width={240} />
+              <div>
+                {album.data.title.replace(/^\d{4}：/, "")}
+                <br />
+                <time>{album.data.displayYear}</time>
+              </div>
+            </>
+          </a>
+        </section>
+      )
+    }
+  </main><Footer />
 </Layout>
+<style>
+  .journal {
+    line-height: 1.8;
+    letter-spacing: normal;
+  }
+  .journal a:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  .signature {
+    line-height: 1.95;
+    display: flow-root;
+    font-size: 17px;
+  }
+  .signature strong {
+    font:
+      600 1.15em Georgia,
+      "Times New Roman",
+      serif;
+    letter-spacing: 0.005em;
+  }
+  .signature strong span {
+    float: left;
+    font:
+      400 3.94em/0.83 Georgia,
+      "Times New Roman",
+      serif;
+    margin: 0 0.035em 0 -0.04em;
+  }
+  .intro {
+    padding: 43px 0 34px;
+  }
+  .bar,
+  .row,
+  .mini,
+  .thumb {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .bar {
+    margin-bottom: 10px;
+  }
+  .bar a,
+  time {
+    color: #635f58;
+    font-size: 13px;
+  }
+  time {
+    font-family: Consolas, Zhuque, sans-serif;
+    white-space: nowrap;
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .now {
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    color: #494641;
+  }
+  .now h2 {
+    font:
+      700 14px/1.8 Consolas,
+      monospace;
+    color: #171717;
+    letter-spacing: 0.06em;
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .entry p {
+    font-size: 15px;
+    line-height: 1.85;
+  }
+  .now .bar {
+    margin-bottom: 6px;
+  }
+  .row {
+    padding: 13px 0;
+    border-top: 1px solid var(--border);
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .row:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+  #brief,
+  #photos {
+    margin-top: 32px;
+  }
+  .mini {
+    gap: 16px;
+    border-block: 1px solid var(--border);
+    padding: 16px 0 18px;
+  }
+  .mini p {
+    margin-top: 6px;
+    white-space: pre-line;
+  }
+  .mini img {
+    width: 104px;
+    height: 74px;
+    object-fit: cover;
+  }
+  .thumb {
+    padding-top: 4px;
+    justify-content: flex-start;
+    gap: 19px;
+  }
+  .thumb img {
+    width: 112px;
+    height: 70px;
+    object-fit: cover;
+  }
+  @media (max-width: 580px) {
+    .intro {
+      padding: 32px 0 28px;
+    }
+    .wrap,
+    .row time span {
+      display: none;
+    }
+    .signature {
+      font-size: 16px;
+    }
+    .now {
+      margin-top: 24px;
+      padding-top: 15px;
+    }
+    .now .bar {
+      margin-bottom: 4px;
+    }
+    .entry {
+      display: block;
+    }
+    .entry p {
+      margin-top: 4px;
+    }
+    .mini {
+      gap: 12px;
+    }
+    .mini img,
+    .thumb img {
+      width: 78px;
+      height: 60px;
+    }
+    .mini p {
+      font-size: 15px;
+    }
+    #brief,
+    #photos {
+      margin-top: 27px;
+    }
+    .row {
+      font-size: 16px;
+      padding: 12px 0;
+      gap: 8px;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    time {
+      font-size: 12px;
+    }
+  }
+</style>

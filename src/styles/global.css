@@ -27,7 +27,7 @@
 }
 
 @utility app-layout {
-  @apply max-w-app mx-auto w-full px-5 sm:px-8;
+  @apply mx-auto w-full max-w-[756px] px-5 sm:px-[26px];
 }
 
 @utility active-nav {
@@ -40,7 +40,7 @@
 
 @utility editorial-link {
   @apply text-accent-strong -mx-1 inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline decoration-current/55 decoration-2 underline-offset-4 transition-colors;
-  @apply hover:bg-accent hover:text-accent-foreground hover:decoration-transparent;
+  @apply hover:decoration-current;
 }
 
 @utility editorial-row {
@@ -85,5 +85,15 @@
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+@media (hover: hover) {
+  body a[href]:hover,
+  body a[href]:hover :is(span, time, p, h2, h3, div) {
+    color: #e60012 !important;
+  }
+  body #skip-to-content:hover {
+    color: white !important;
   }
 }
