@@ -55,6 +55,15 @@ for (const file of htmlFiles) {
     failures.push(`内联字体 CSS 回到 HTML：${path.relative(DIST, file)}`);
     break;
   }
+  const fonts = [...html.matchAll(/<link [^>]*as="font"[^>]*>/g)];
+  const pageFont = fonts[0]?.[0].match(/href="(\/_astro\/zhuque-[^"]+\.woff2)"/)?.[1];
+  if (fonts.length !== 1 || !pageFont || !existsSync(path.join(DIST, pageFont))) {
+    failures.push('缺少按页字体或重复预加载：' + path.relative(DIST, file) + '，请运行 python scripts/page-fonts.py 后重新构建');
+  } else if (file === path.join(DIST, "index.html")) {
+    const size = (await readFile(path.join(DIST, pageFont))).length;
+    notes.push('首页仅预加载一份字体，大小 ' + size + ' B');
+    if (size > 65536) failures.push('首页字库超过 64 KiB，请检查字体拆分');
+  }
   const body = html.slice(html.indexOf("</head>") + 7);
   const text = body
     .replace(/<script[\s\S]*?<\/script>/g, " ")
@@ -74,14 +83,14 @@ const fontsDir = path.join(DIST, "fonts");
 const fontFiles = (await exists(fontsDir))
   ? (await readdir(fontsDir)).filter(f => f.endsWith(".woff2"))
   : [];
-const requiredFonts = ["zhuque-fangsong-1212.woff2", "408661687ee6f3ed.woff2"];
+const requiredFonts = ["zhuque-fangsong-1212.woff2"];
 for (const name of requiredFonts) {
   if (!fontFiles.includes(name)) failures.push(`dist/fonts 缺少 ${name}`);
 }
 if (fontFiles.length > 8) {
   failures.push(`dist/fonts 有 ${fontFiles.length} 个字体文件（应只有自托管子集，≤ 8）`);
 }
-notes.push(`自托管字体文件 ${fontFiles.length} 个`);
+notes.push(`公共目录字体文件 ${fontFiles.length} 个`);
 
 const cssFiles = await walk(path.join(DIST, "_astro"), f => f.endsWith(".css"));
 for (const cssFile of cssFiles) {
