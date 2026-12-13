@@ -21,8 +21,29 @@ function textElement(tag, text) {
   el.textContent = text;
   return el;
 }
+const nearby =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries, observer) => {
+          for (const row of entries) {
+            if (!row.isIntersecting) continue;
+            observer.unobserve(row.target);
+            row.target.mount();
+          }
+        },
+        { rootMargin: "240px" }
+      )
+    : null;
+
 class ResponseBox extends HTMLElement {
   connectedCallback() {
+    if (nearby) nearby.observe(this);
+    else this.mount();
+  }
+  disconnectedCallback() {
+    nearby?.unobserve(this);
+  }
+  mount() {
     if (this.firstChild) return;
     const target = this.dataset.target;
     this.innerHTML = `<button type="button" aria-pressed="false" disabled><span aria-hidden="true">♡</span> 喜欢</button>
@@ -56,7 +77,7 @@ class ResponseBox extends HTMLElement {
         like.textContent = "重试加载喜欢";
         like.onclick = () => {
           this.replaceChildren();
-          this.connectedCallback();
+          this.mount();
         };
       }
     };

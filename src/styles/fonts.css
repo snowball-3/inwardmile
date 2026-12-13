@@ -1,4 +1,4 @@
-/* Resolve the per-page variable on the body, including Astro browser navigation. */
+/* Resolve the per-page variable on the body, including direct navigation. */
 body {
   --font-google-sans-code: Consolas, "SFMono-Regular", var(--page-font, Zhuque), monospace;
   --font-source-han-sans: var(--page-font, Zhuque), "Microsoft YaHei", "PingFang SC", sans-serif;
