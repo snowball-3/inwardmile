@@ -15,7 +15,7 @@
     {
       "binding": "DB",
       "database_name": "inward-mile-journal",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "24c0a3e5-d2c1-4fb8-9818-7b0c4f68084d",
       "migrations_dir": "migrations",
     },
   ],

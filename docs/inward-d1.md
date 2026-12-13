@@ -23,7 +23,7 @@ pnpm d1:dev
 
 打开命令显示的本机地址，访问 `/api/desk`，输入管理密钥。写记录时日期按北京时间预填，默认仅自己可见，可补记往日。公开前核对日期和图片。往日记录可以预览配图、切换公开或私密。刷新管理页即退出。只在可信设备使用。管理密钥是唯一的后台凭证。私密记录没有端到端加密，数据库管理员和取得备份的人可读。
 
-单独运行 Astro 只能预览静态部分。d1:test 会在 .wrangler 下创建隔离的测试库，使用临时密钥，测试真实接口和空库恢复。全零 database_id 是本地占位值。改变绑定编号后，本地模拟数据库也会改变，切换前先导出要保留的本地内容。
+单独运行 Astro 只能预览静态部分。d1:test 会在 .wrangler 下创建隔离的测试库，使用临时密钥，测试真实接口和空库恢复。当前绑定对应生产库。开发与演练只用 --local。改变绑定编号后，本地模拟数据库也会改变，切换前先导出要保留的本地内容。
 
 ## 备份
 
@@ -45,7 +45,7 @@ pnpm d1:verify "backups/<本次目录名>"
 
 ## 首次上线前
 
-仅在获得发布授权后执行。记录当前 Worker 的可回滚版本，核实目标账号及 D1 与 Worker 权限。创建独立库 `pnpm exec wrangler d1 create inward-mile-journal`，将返回的实际编号写入 wrangler.jsonc 现有 DB 项，检查无重复绑定。通过 Git 交付配置变更。执行 `pnpm exec wrangler d1 migrations apply DB --remote`，核对迁移记录与四条历史记录。正式 ADMIN_TOKEN 通过 Cloudflare Secret 管理，勿放入代码、命令参数或聊天。密钥变更也可能发布新版本，安排在同一授权窗口。
+仅在获得发布授权后执行。记录当前 Worker 的可回滚版本，核实目标账号及 D1 与 Worker 权限。已创建独立库 inward-mile-journal，区域 APAC，编号已写入 wrangler.jsonc 的 DB 项。后续发布复用该库，避免重复建库。执行 `pnpm exec wrangler d1 migrations apply DB --remote`，核对迁移记录与四条历史记录。正式 ADMIN_TOKEN 通过 Cloudflare Secret 管理，勿放入代码、命令参数或聊天。密钥变更也可能发布新版本，安排在同一授权窗口。
 
 运行本地全套检查和 `pnpm exec wrangler deploy --dry-run`，确认绑定后才执行正式部署。检查首页、文章、字体、相册、短链、管理页鉴权、留言审核和第一份远程备份。需回滚时恢复已知正常的 Worker 版本，保留 D1 及其备份。
 
