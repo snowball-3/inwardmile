@@ -1,0 +1,28 @@
+---
+import { getImage } from "astro:assets";
+
+type Props = { src: ImageMetadata; alt: string };
+const { src, alt } = Astro.props;
+const image = await getImage({ src, width: 240, format: "webp" });
+const attrs = {
+  ...image.attributes,
+  alt,
+  loading: "lazy" as const,
+  decoding: "async" as const,
+  fetchpriority: "low" as const,
+};
+---
+
+<img
+  {...attrs}
+  data-thumbnail={image.src}
+  src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+/>
+<noscript>
+  <style is:inline>
+    img[data-thumbnail] {
+      display: none;
+    }
+  </style>
+  <img {...attrs} src={image.src} />
+</noscript>

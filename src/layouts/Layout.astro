@@ -1,5 +1,4 @@
 ---
-import { ClientRouter } from "astro:transitions";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { getAssetPath } from "@/utils/withBase";
 import config from "@/config";
@@ -156,7 +155,7 @@ const websiteStructuredData = {
         window.gtag("js", new Date());
         window.gtag("config", "G-ZCLS4J39YK", { send_page_view: false });
 
-        document.addEventListener("astro:page-load", () => {
+        document.addEventListener("DOMContentLoaded", () => {
           window.gtag("event", "page_view", {
             page_title: document.title,
             page_location: window.location.href,
@@ -167,7 +166,6 @@ const websiteStructuredData = {
     </script>
     <!-- End Google Analytics -->
 
-    <ClientRouter />
   </head>
   <body
     style={preloadFont ? "--page-font:ZQ" + key : undefined}

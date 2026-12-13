@@ -1,8 +1,9 @@
 function photo(item) {
   const image = new Image();
   image.alt = item.image_alt;
-  image.src = "/api/media/" + item.id;
   image.loading = "lazy";
+  image.fetchPriority = "low";
+  image.src = "/api/media/" + item.id;
   return image;
 }
 const href = item => "/" + item.kind + "/#" + item.id;
@@ -64,7 +65,7 @@ function insert(main, item) {
     prev = prev.nextElementSibling;
   prev.after(node);
 }
-document.addEventListener("astro:page-load", () => {
+function startJournal() {
   const main = document.querySelector("[data-journal]");
   if (!main) return;
   const kind = main.dataset.journal;
@@ -110,4 +111,15 @@ document.addEventListener("astro:page-load", () => {
   };
   if (more) more.onclick = load;
   load();
-});
+}
+
+// Inline module runs after parsing. Give the text a frame before requesting extras.
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    startJournal();
+    for (const image of document.querySelectorAll("img[data-thumbnail]")) {
+      image.src = image.dataset.thumbnail;
+      delete image.dataset.thumbnail;
+    }
+  })
+);

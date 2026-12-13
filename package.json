@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build && node scripts/verify-build.mjs",
+    "build": "astro check && astro build && node scripts/inline-home.mjs && node scripts/verify-build.mjs",
     "deploy": "pnpm build && wrangler deploy",
     "d1:backup": "node scripts/journal-backup.mjs --local",
     "d1:backup:remote": "node scripts/journal-backup.mjs --remote",

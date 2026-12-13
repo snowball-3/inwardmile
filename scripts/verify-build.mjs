@@ -3,7 +3,7 @@
  *
  * Guards the fixes that are easy to regress:
  *  - fonts are self-hosted (no Google Fonts at build or runtime)
- *  - font CSS is external (no 100KB+ @font-face blocks inside every HTML page)
+ *  - only the homepage embeds the page-specific font and stylesheet
  *  - HTML stays small enough for a text-first site
  *  - feed / sitemap / robots / 404 exist with the expected basics
  *  - every rendered character is covered by the site-level font subset
@@ -13,6 +13,7 @@
 import { readdir, readFile, access } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 const DIST = path.resolve("dist");
 const failures = [];
@@ -47,22 +48,32 @@ const renderedChars = new Set();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
   const bytes = Buffer.byteLength(html);
-  if (bytes > maxHtmlBytes) {
+  const home = file === path.join(DIST, "index.html");
+  if (!home && bytes > maxHtmlBytes) {
     maxHtmlBytes = bytes;
     maxHtmlFile = path.relative(DIST, file);
   }
-  if (html.includes("@font-face")) {
-    failures.push(`内联字体 CSS 回到 HTML：${path.relative(DIST, file)}`);
-    break;
+  if (html.includes("ClientRouter.") || html.includes("astro:page-load")) {
+    failures.push("残留的前端路由依赖 " + path.relative(DIST, file));
   }
   const fonts = [...html.matchAll(/<link [^>]*as="font"[^>]*>/g)];
-  const pageFont = fonts[0]?.[0].match(/href="(\/_astro\/zhuque-[^"]+\.woff2)"/)?.[1];
-  if (fonts.length !== 1 || !pageFont || !existsSync(path.join(DIST, pageFont))) {
-    failures.push('缺少按页字体或重复预加载：' + path.relative(DIST, file) + '，请运行 python scripts/page-fonts.py 后重新构建');
-  } else if (file === path.join(DIST, "index.html")) {
-    const size = (await readFile(path.join(DIST, pageFont))).length;
-    notes.push('首页仅预加载一份字体，大小 ' + size + ' B');
-    if (size > 65536) failures.push('首页字库超过 64 KiB，请检查字体拆分');
+  if (home) {
+    const inline = [...html.matchAll(/data:font\/woff2;base64,([a-zA-Z0-9+/=]+)/g)];
+    const data = Buffer.from(inline[0]?.[1] || "", "base64");
+    const source = await readFile("src/assets/zhuque/zhuque-home.woff2");
+    const zipped = gzipSync(html).length;
+    notes.push('首页内嵌字体 ' + data.length + ' B，HTML gzip ' + zipped + ' B');
+    if (inline.length !== 1 || !data.equals(source) || fonts.length || data.length > 65536)
+      failures.push("首页必须只内嵌正确的朱雀仿宋子集，且不超过 64 KiB");
+    if (zipped > 65536 || bytes > 145000) failures.push("首页体积超出预算");
+    if (/<link[^>]+rel="stylesheet"|<script[^>]+src="\/_astro\//i.test(html) ||
+        !html.includes("/api/journal?kind=") || !html.includes("@font-face"))
+      failures.push("首页样式或随记加载逻辑未正确内嵌");
+  } else {
+    const pageFont = fonts[0]?.[0].match(/href="(\/_astro\/zhuque-[^"]+\.woff2)"/)?.[1];
+    if (html.includes("@font-face") || fonts.length !== 1 || !pageFont || !existsSync(path.join(DIST, pageFont))) {
+      failures.push('请检查按页字体及预加载 ' + path.relative(DIST, file));
+    }
   }
   const body = html.slice(html.indexOf("</head>") + 7);
   const text = body
@@ -74,7 +85,7 @@ for (const file of htmlFiles) {
     if (!/\s/.test(char)) renderedChars.add(char);
   }
 }
-notes.push(`HTML 页面 ${htmlFiles.length} 个，最大 ${maxHtmlBytes} B（${maxHtmlFile}）`);
+notes.push(`HTML 页面 ${htmlFiles.length} 个，非首页最大 ${maxHtmlBytes} B（${maxHtmlFile}）`);
 if (maxHtmlBytes > 60_000) {
   failures.push(`HTML 最大体积 ${maxHtmlBytes} B 超过 60KB 预算`);
 }
@@ -101,11 +112,6 @@ for (const cssFile of cssFiles) {
       failures.push(`CSS 引用了不存在的字体：/fonts/${ref}`);
     }
   }
-}
-
-const htmlWithStylesheet = await readFile(path.join(DIST, "index.html"), "utf8");
-if (!/rel="stylesheet" href="\/_astro\/.+\.css"/.test(htmlWithStylesheet)) {
-  failures.push("首页没有外部样式表（字体 CSS 可能又内联了）");
 }
 
 // Font subset coverage (warning only; fallback is the system CJK font).
