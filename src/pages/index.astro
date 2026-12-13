@@ -24,7 +24,7 @@ const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" });
   description="本站记录自己的思考、行走，以及一路上改变过我的事。"
 >
   <Header />
-  <main class="app-layout journal" id="main-content">
+  <main data-journal="home" class="app-layout journal" id="main-content">
     <h1 class="sr-only">Inward Mile</h1>
     <section class="intro">
       <p class="signature">
@@ -128,6 +128,7 @@ const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" });
     }
   </main><Footer />
 </Layout>
+<script>import "@/scripts/journal.js";</script>
 <style>
   .journal {
     line-height: 1.8;
@@ -234,7 +235,7 @@ const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" });
     margin-top: 6px;
     white-space: pre-line;
   }
-  .mini img {
+  .mini :global(img) {
     width: 104px;
     height: 74px;
     object-fit: cover;
@@ -276,7 +277,7 @@ const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" });
     .mini {
       gap: 12px;
     }
-    .mini img,
+    .mini :global(img),
     .thumb img {
       width: 78px;
       height: 60px;

@@ -50,6 +50,7 @@ const photos = defineCollection({
       cover: image(),
       photos: z.array(
         z.object({
+          id: z.string().regex(/^[a-z0-9-]+$/),
           src: image(),
           alt: z.string().min(1),
           caption: z.string().optional(),

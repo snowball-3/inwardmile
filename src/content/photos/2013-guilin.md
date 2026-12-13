@@ -6,10 +6,12 @@ displayYear: "2013"
 draft: false
 cover: ../../assets/photos/guilin-2013/01.jpg
 photos:
-  - src: ../../assets/photos/guilin-2013/01.jpg
+  - id: p-cb23f8ca4e58ce86
+    src: ../../assets/photos/guilin-2013/01.jpg
     alt: 桂林江边停在白色野花上的蝴蝶
     caption: 野花上的蝴蝶。
-  - src: ../../assets/photos/published/2013/painter.jpg
+  - id: p-dd06a8a875802e77
+    src: ../../assets/photos/published/2013/painter.jpg
     alt: 桂林街边树荫下支起画板的老人
     caption: 树荫下，老人在画画。
 ---

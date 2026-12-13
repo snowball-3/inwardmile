@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import PostResponse from "@/components/PostResponse.astro";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
@@ -19,7 +20,7 @@ const label = tabs.find(([id]) => id === mode)?.[1];
 
 <Layout title={`日常 · ${label} | Inward Mile`}>
   <Header />
-  <main class="app-layout" id="main-content">
+  <main data-journal={mode} class="app-layout journal-list" id="main-content">
     <a class="text-sm" href="/">← 首页</a>
     <h1>日常</h1>
     <nav aria-label="日常分类">
@@ -40,7 +41,7 @@ const label = tabs.find(([id]) => id === mode)?.[1];
           {date.slice(0, 4) !== filtered[i - 1]?.date.slice(0, 4) && (
             <h2>{date.slice(0, 4)}</h2>
           )}
-          <section id={id}>
+          <section id={id} data-day={date}>
             <a href={`/${kind}/#${id}`}>
               {kind === "now" ? "NOW" : "随记"}　
               <time datetime={date}>{date.slice(5).replace("-", ".")}</time>
@@ -48,13 +49,16 @@ const label = tabs.find(([id]) => id === mode)?.[1];
             </a>
             <p>{text}</p>
             {photo && <Image src={photo.src} alt={photo.alt} width={540} />}
+            {kind === "notes" && <PostResponse target={"note:" + id} />}
           </section>
         </>
       ))
     }
+    <button class="mt-6 text-sm" data-more hidden>更早的记录 →</button>
   </main>
   <Footer />
 </Layout>
+<script>import "@/scripts/journal.js";</script>
 <style>
   main {
     padding-block: 30px;
@@ -79,32 +83,32 @@ const label = tabs.find(([id]) => id === mode)?.[1];
     color: #171717;
     box-shadow: 0 2px currentColor;
   }
-  h2 {
+  main :global(h2) {
     font: 600 21px Georgia;
     margin: 32px 0 2px;
   }
-  section {
+  main :global(section) {
     padding: 19px 0 23px;
     border-bottom: 1px solid var(--border);
     scroll-margin: 18px;
   }
-  section p {
+  main :global(section > p) {
     margin-top: 7px;
     white-space: pre-line;
     line-height: 1.9;
   }
-  section > a {
+  main :global(section > a) {
     font-size: 13px;
     color: #665f58;
   }
-  section img {
+  main :global(section img) {
     width: min(260px, 78%);
     max-height: 238px;
     object-fit: contain;
     object-position: left;
     margin-top: 15px;
   }
-  section:target {
+  main :global(section:target) {
     border-left: 2px solid #a69881;
     padding-left: 18px;
   }

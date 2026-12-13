@@ -90,7 +90,7 @@ pnpm build
 pnpm preview
 ```
 
-`build` 实际运行 `astro check && astro build`；`deploy` 实际运行 `npm run build && wrangler deploy`。
+本分支新增 Workers + D1，首次发布前须按 [D1 操作说明](../inward-d1.md) 完成真实绑定、迁移和密钥配置。全零编号只供本地使用。构建会运行 Astro 检查、构建和产物验证。
 
 获得发布授权并确认目标后，可按现有工具执行：
 

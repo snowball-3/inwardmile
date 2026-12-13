@@ -6,10 +6,12 @@ displayYear: "2018"
 draft: false
 cover: ../../assets/photos/published/2018/aerial-view.jpg
 photos:
-  - src: ../../assets/photos/published/2018/aerial-view.jpg
+  - id: p-2052eed2a7f3ccfd
+    src: ../../assets/photos/published/2018/aerial-view.jpg
     alt: 从飞机上俯瞰黄土高原上的农田、道路与沟壑
     caption: 飞机上俯瞰黄土高原。
-  - src: ../../assets/photos/published/2018/lake.jpg
+  - id: p-e6fb4a9d48cb74f2
+    src: ../../assets/photos/published/2018/lake.jpg
     alt: 划艇行驶在宽阔湖面上
     caption: 湖上，只有水和远山。
 ---

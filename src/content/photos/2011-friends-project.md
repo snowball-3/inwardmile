@@ -6,7 +6,8 @@ displayYear: "2011"
 draft: false
 cover: ../../assets/photos/published/2011/帮朋友做项目.png
 photos:
-  - src: ../../assets/photos/published/2011/帮朋友做项目.png
+  - id: p-529f45abb6d4c012
+    src: ../../assets/photos/published/2011/帮朋友做项目.png
     alt: 住宅区道路旁站着一个人
     caption: 帮朋友做项目时拍的。
 ---
