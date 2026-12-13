@@ -36,3 +36,4 @@ src/assets/photos/guilin-2013/082.JPG
 
 # Font subsetting source font cache (scripts/subset-site-font.py)
 .cache/
+/backups/

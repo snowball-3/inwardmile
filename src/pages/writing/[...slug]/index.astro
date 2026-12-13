@@ -81,7 +81,7 @@ const nextPost = posts
     <article class="app-prose mt-9 max-w-2xl text-base leading-[1.95] sm:text-[17px]">
       <Content />
     </article>
-    <PostResponse {title} />
+    <PostResponse target={"post:" + post.id} />
 
     <nav
       aria-label="文章导航"

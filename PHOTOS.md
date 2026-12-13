@@ -19,6 +19,8 @@
 4. **检查**：对照下方"检查清单"过一遍。
 5. **发布**：先执行 `pnpm build`，提交推送后，按获授权的发布任务部署并验证。具体步骤见 `docs/handoffs/mileops-inwardmile.md`，可交给有 Cloudflare 访问权的助手执行。
 
+每张图需要全站唯一的永久 `id`，只能使用小写英文、数字和短横线。移位或改文件名时保留原编号，替换成另一张图时使用新编号，以免串联旧留言和喜欢。
+
 ## 相册登记模板
 
 ```markdown
@@ -30,10 +32,12 @@ displayYear: "2026"
 draft: false
 cover: ../../assets/photos/2026-xx/01.jpg
 photos:
-  - src: ../../assets/photos/2026-xx/01.jpg
+  - id: p-2026-xx-01
+    src: ../../assets/photos/2026-xx/01.jpg
     alt: 描述第一张照片的内容
     caption: ""
-  - src: ../../assets/photos/2026-xx/02.jpg
+  - id: p-2026-xx-02
+    src: ../../assets/photos/2026-xx/02.jpg
     alt: 描述第二张照片的内容
     caption: ""
 ---

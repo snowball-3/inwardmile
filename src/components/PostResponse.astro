@@ -1,111 +1,57 @@
 ---
-const { title } = Astro.props;
+type Props = { target: string };
+const { target } = Astro.props;
 ---
 
-<section
-  aria-label="读后回应"
-  class="mt-8 border-t pt-3 text-sm"
-  data-response
-  data-post={title}
->
-  <div class="flex items-center gap-6">
-    <button
-      type="button"
-      aria-pressed="false"
-      class="min-h-11"
-      title="仅保存在当前浏览器"
-      data-like
-      hidden
-    >
-      <span aria-hidden="true">♡</span>
-      <span>喜欢</span>
-    </button>
-    <button
-      type="button"
-      class="min-h-11"
-      data-note
-      aria-expanded="false"
-      aria-controls="note-box"
-      hidden>留言</button
-    >
-    <small role="status" class="text-muted-foreground"></small>
-  </div>
-  <form id="note-box" hidden>
-    <textarea
-      class="w-full border p-3 text-base"
-      aria-label="留言内容"
-      placeholder="想说点什么？"
-      maxlength="300"
-      rows="3"
-      required></textarea>
-    <div class="flex items-center justify-between gap-3">
-      <p class="text-muted-foreground text-xs">
-        私信给作者，需在邮件应用中确认发送。<a
-          class="underline"
-          href="/about/#联系">其他联系方式</a>
-      </p>
-      <button class="min-h-11 shrink-0">打开邮件 →</button>
-    </div>
-  </form>
-</section>
+<mile-response data-target={target}></mile-response>
 <script>
-  document.addEventListener("astro:page-load", () => {
-    const root = document.querySelector<HTMLElement>("[data-response]");
-    if (!root) return;
-    const like = root.querySelector<HTMLButtonElement>("[data-like]")!;
-    const note = root.querySelector<HTMLButtonElement>("[data-note]")!;
-    const form = root.querySelector("form")!;
-    const status = root.querySelector("small")!;
-    const key = "inward:like:" + location.pathname;
-    function render(on: boolean) {
-      like.setAttribute("aria-pressed", String(on));
-      like.children[0].textContent = on ? "♥" : "♡";
-      like.children[1].textContent = on ? "已喜欢" : "喜欢";
-    }
-    try {
-      render(localStorage.getItem(key) === "1");
-      like.hidden = false;
-    } catch {
-      like.hidden = true;
-    }
-    like.onclick = () => {
-      const on = like.getAttribute("aria-pressed") !== "true";
-      try {
-        if (on) localStorage.setItem(key, "1");
-        else localStorage.removeItem(key);
-        render(on);
-        status.textContent = on ? "已保存在本机" : "";
-      } catch {
-        status.textContent = "当前浏览器无法保存";
-      }
-    };
-    note.hidden = false;
-    const input = form.querySelector("textarea")!;
-    note.onclick = () => {
-      form.hidden = !form.hidden;
-      note.setAttribute("aria-expanded", String(!form.hidden));
-      note.textContent = form.hidden ? "留言" : "收起留言";
-      if (!form.hidden) input.focus();
-    };
-    form.onsubmit = e => {
-      e.preventDefault();
-      if (!input.value.trim()) return;
-      const address = "growthmap.1#gmail.com".replace("#", "@");
-      const subject = encodeURIComponent("读《" + root.dataset.post + "》");
-      const body = encodeURIComponent(
-        input.value.trim() + "\n\n" + location.origin + location.pathname
-      );
-      location.href =
-        "mailto:" + address + "?subject=" + subject + "&body=" + body;
-    };
-  });
+  import "@/scripts/response.js";
 </script>
-<style>
-  [aria-pressed="true"] span:first-child {
+<style is:global>
+  mile-response {
+    display: block;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--foreground);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  mile-response button {
+    min-height: 42px;
+    margin-right: 20px;
+    cursor: pointer;
+  }
+  mile-response button:hover,
+  mile-response button[aria-pressed="true"] span {
     color: #e60012;
   }
-  [data-like] span:first-child {
-    font: 21px Arial;
-    vertical-align: middle;
+  mile-response button:disabled {
+    opacity: 0.55;
+  }
+  mile-response small {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+  mile-response input:not([hidden]),
+  mile-response textarea {
+    display: block;
+    border: 1px solid #aaa;
+    width: 100%;
+    font-size: 16px;
+    padding: 10px;
+    margin: 9px 0;
+  }
+  mile-response p {
+    white-space: pre-wrap;
+    line-height: 1.75;
+  }
+  mile-response .message {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  mile-response .reply {
+    padding-left: 16px;
+    border-left: 2px solid var(--border);
+    margin-top: 8px;
   }
 </style>
