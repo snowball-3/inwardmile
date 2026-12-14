@@ -2,8 +2,6 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { getAssetPath } from "@/utils/withBase";
 import config from "@/config";
-import routes from "@/assets/zhuque/routes.json";
-import "@/assets/zhuque/faces.css";
 import "@/styles/fonts.css";
 import "@/styles/global.css";
 
@@ -42,15 +40,6 @@ const rssHref = new URL(
 ).href;
 const sitemapHref = new URL(getAssetPath("sitemap-index.xml"), siteURL).href;
 
-// Reuse the exact URL Vite emits for the matching @font-face rule.
-const files = import.meta.glob<string>("/src/assets/zhuque/*.woff2", {
-  eager: true, query: "?url", import: "default",
-});
-const pathname = decodeURI(Astro.url.pathname);
-const path = /^\/404(?:\.html)?\/?$/.test(pathname) ? "/404.html" : pathname.replace(/([^/])$/, "$1/");
-const key = (routes as Record<string, string>)[path];
-const preloadFont = files["/src/assets/zhuque/zhuque-" + key + ".woff2"];
-
 const websiteStructuredData = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -76,9 +65,6 @@ const websiteStructuredData = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
-    {preloadFont && (
-      <link rel="preload" href={preloadFont} as="font" type="font/woff2" crossorigin />
-    )}
     {!noCanonical && <link rel="canonical" href={canonicalURL} />}
     <meta name="generator" content={Astro.generator} />
 
@@ -137,52 +123,8 @@ const websiteStructuredData = {
       )
     }
 
-    <!-- Google Analytics: load after first paint (idle or first interaction) -->
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = window.gtag || function () {
-        window.dataLayer.push(arguments);
-      };
-
-      if (!window.__inwardMileGaInitialized) {
-        window.__inwardMileGaInitialized = true;
-        window.gtag("js", new Date());
-        window.gtag("config", "G-ZCLS4J39YK", { send_page_view: false });
-
-        var gaLoaded = false;
-        function loadInwardMileGa() {
-          if (gaLoaded) return;
-          gaLoaded = true;
-          var script = document.createElement("script");
-          script.async = true;
-          script.src = "https://www.googletagmanager.com/gtag/js?id=G-ZCLS4J39YK";
-          document.head.appendChild(script);
-        }
-
-        ["pointerdown", "keydown", "touchstart", "scroll", "wheel"].forEach(function (event) {
-          window.addEventListener(event, loadInwardMileGa, { passive: true, once: true });
-        });
-
-        document.addEventListener("DOMContentLoaded", function () {
-          window.gtag("event", "page_view", {
-            page_title: document.title,
-            page_location: window.location.href,
-            page_path: window.location.pathname + window.location.search,
-          });
-          window.addEventListener("load", function () {
-            if ("requestIdleCallback" in window) {
-              window.requestIdleCallback(loadInwardMileGa, { timeout: 4000 });
-            }
-            window.setTimeout(loadInwardMileGa, 4000);
-          }, { once: true });
-        });
-      }
-    </script>
-    <!-- End Google Analytics -->
-
   </head>
   <body
-    style={preloadFont ? "--page-font:ZQ" + key : undefined}
     class="bg-background font-app text-foreground selection:bg-accent selection:text-accent-foreground flex min-h-svh flex-col"
   >
     <slot />

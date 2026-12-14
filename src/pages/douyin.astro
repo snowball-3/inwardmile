@@ -29,7 +29,10 @@ const withDouyinSource = (path: string) => {
   noindex
 >
   <Header />
-  <Main pageTitle="Inward Mile" pageDesc="记录思考、行走，以及一路上改变过我的事。">
+  <Main
+    pageTitle="Inward Mile"
+    pageDesc="记录思考、行走，以及一路上改变过我的事。"
+  >
     <section aria-labelledby="latest-writing">
       <p class="font-meta text-accent text-xs font-semibold tracking-[0.12em]">
         FROM DOUYIN
@@ -76,27 +79,3 @@ const withDouyinSource = (path: string) => {
   </Main>
   <Footer />
 </Layout>
-
-<script>
-  const bindDouyinLanding = () => {
-    document
-      .querySelectorAll<HTMLAnchorElement>("[data-douyin-article]")
-      .forEach(link => {
-        if (link.dataset.tracked === "true") return;
-        link.dataset.tracked = "true";
-        link.addEventListener("click", () => {
-          const gtag = (
-            window as typeof window & {
-              gtag?: (...args: unknown[]) => void;
-            }
-          ).gtag;
-          gtag?.("event", "douyin_article_open", {
-            item_name: link.dataset.douyinArticle,
-            link_url: link.href,
-          });
-        });
-      });
-  };
-
-  bindDouyinLanding();
-</script>
