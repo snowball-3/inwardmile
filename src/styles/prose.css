@@ -1,0 +1,7 @@
+/* Markdown prose styles. Only imported by pages that actually render Markdown
+ * (article pages and the about page), so the homepage does not ship them.
+ * `@reference` borrows the Tailwind theme/utilities from global.css without
+ * duplicating them into this chunk. */
+@reference "./global.css";
+@import "./typography.css";
+@import "rehype-callouts/theme/obsidian";
