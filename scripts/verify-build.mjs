@@ -3,7 +3,8 @@
  *
  * Guards the fixes that are easy to regress:
  *  - fonts are self-hosted (no Google Fonts at build or runtime)
- *  - only the homepage embeds the page-specific font and stylesheet
+ *  - every page links external CSS and preloads exactly one page-specific
+ *    font; no font or stylesheet is inlined into HTML
  *  - HTML stays small enough for a text-first site
  *  - feed / sitemap / robots / 404 exist with the expected basics
  *  - every rendered character is covered by the site-level font subset
@@ -57,22 +58,30 @@ for (const file of htmlFiles) {
     failures.push("残留的前端路由依赖 " + path.relative(DIST, file));
   }
   const fonts = [...html.matchAll(/<link [^>]*as="font"[^>]*>/g)];
+  const pageFont = fonts[0]?.[0].match(/href="(\/_astro\/zhuque-[^"]+\.woff2)"/)?.[1];
+  if (
+    html.includes("@font-face") ||
+    html.includes("data:font/") ||
+    fonts.length !== 1 ||
+    !pageFont ||
+    !existsSync(path.join(DIST, pageFont))
+  ) {
+    failures.push("请检查按页字体外链与预加载 " + path.relative(DIST, file));
+  }
   if (home) {
-    const inline = [...html.matchAll(/data:font\/woff2;base64,([a-zA-Z0-9+/=]+)/g)];
-    const data = Buffer.from(inline[0]?.[1] || "", "base64");
-    const source = await readFile("src/assets/zhuque/zhuque-home.woff2");
+    const stylesheet = html.match(
+      /<link rel="stylesheet" href="(\/_astro\/[\w.-]+\.css)">/
+    );
     const zipped = gzipSync(html).length;
-    notes.push('首页内嵌字体 ' + data.length + ' B，HTML gzip ' + zipped + ' B');
-    if (inline.length !== 1 || !data.equals(source) || fonts.length || data.length > 65536)
-      failures.push("首页必须只内嵌正确的朱雀仿宋子集，且不超过 64 KiB");
-    if (zipped > 65536 || bytes > 145000) failures.push("首页体积超出预算");
-    if (/<link[^>]+rel="stylesheet"|<script[^>]+src="\/_astro\//i.test(html) ||
-        !html.includes("/api/journal?kind=") || !html.includes("@font-face"))
-      failures.push("首页样式或随记加载逻辑未正确内嵌");
-  } else {
-    const pageFont = fonts[0]?.[0].match(/href="(\/_astro\/zhuque-[^"]+\.woff2)"/)?.[1];
-    if (html.includes("@font-face") || fonts.length !== 1 || !pageFont || !existsSync(path.join(DIST, pageFont))) {
-      failures.push('请检查按页字体及预加载 ' + path.relative(DIST, file));
+    notes.push(`首页 HTML ${bytes} B，gzip ${zipped} B`);
+    if (!stylesheet || !existsSync(path.join(DIST, stylesheet[1]))) {
+      failures.push("首页必须外链整站样式表");
+    }
+    if (zipped > 24_000 || bytes > 48_000) {
+      failures.push("首页体积超出预算：字体和样式必须走外链，不要内联进 <head>");
+    }
+    if (!html.includes("/api/journal?kind=")) {
+      failures.push("首页缺少随记加载逻辑");
     }
   }
   const body = html.slice(html.indexOf("</head>") + 7);
