@@ -6,6 +6,8 @@
  *  - every page links external CSS and preloads exactly one page-specific
  *    font; no font or stylesheet is inlined into HTML
  *  - HTML stays small enough for a text-first site
+ *  - prose/code/callout CSS only ships to pages that render Markdown;
+ *    analytics is lazy-loaded instead of blocking the page load event
  *  - feed / sitemap / robots / 404 exist with the expected basics
  *  - every rendered character is covered by the site-level font subset
  *    (otherwise the build prints a warning: regenerate with
@@ -46,6 +48,7 @@ if (htmlFiles.length === 0) failures.push("dist 中没有 HTML，构建产物异
 let maxHtmlBytes = 0;
 let maxHtmlFile = "";
 const renderedChars = new Set();
+const cssCache = new Map();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
   const bytes = Buffer.byteLength(html);
@@ -68,14 +71,43 @@ for (const file of htmlFiles) {
   ) {
     failures.push("请检查按页字体外链与预加载 " + path.relative(DIST, file));
   }
+  const stylesheets = [
+    ...html.matchAll(/<link rel="stylesheet" href="(\/_astro\/[\w.-]+\.css)">/g),
+  ].map(match => match[1]);
+  let pageCssBytes = 0;
+  let pageHasProseCss = false;
+  for (const href of stylesheets) {
+    if (!existsSync(path.join(DIST, href))) {
+      failures.push(`样式表不存在：${href}（${path.relative(DIST, file)}）`);
+      continue;
+    }
+    if (!cssCache.has(href)) {
+      cssCache.set(href, await readFile(path.join(DIST, href), "utf8"));
+    }
+    const css = cssCache.get(href);
+    pageCssBytes += Buffer.byteLength(css);
+    if (css.includes(".app-prose")) pageHasProseCss = true;
+  }
+  const pageHasProseHtml = /\bapp-prose\b/.test(html);
+  if (pageHasProseCss && !pageHasProseHtml) {
+    failures.push("页面未使用 .app-prose 却加载了正文样式 " + path.relative(DIST, file));
+  }
+  if (pageHasProseHtml && !pageHasProseCss) {
+    failures.push("页面使用 .app-prose 但未加载正文样式 " + path.relative(DIST, file));
+  }
+  if (/<script[^>]+src="https:\/\/www\.googletagmanager\.com\/gtag\/js/.test(html)) {
+    failures.push("GA 必须延迟加载，不能作为外链 script 出现在 HTML " + path.relative(DIST, file));
+  }
   if (home) {
-    const stylesheet = html.match(
-      /<link rel="stylesheet" href="(\/_astro\/[\w.-]+\.css)">/
-    );
     const zipped = gzipSync(html).length;
-    notes.push(`首页 HTML ${bytes} B，gzip ${zipped} B`);
-    if (!stylesheet || !existsSync(path.join(DIST, stylesheet[1]))) {
+    notes.push(
+      `首页 HTML ${bytes} B，gzip ${zipped} B，阻塞样式 ${pageCssBytes} B（${stylesheets.length} 个文件）`
+    );
+    if (stylesheets.length === 0) {
       failures.push("首页必须外链整站样式表");
+    }
+    if (pageCssBytes > 36_000) {
+      failures.push(`首页阻塞样式 ${pageCssBytes} B 超过 36KB 预算：正文/代码块/提示块样式不应进入首页`);
     }
     if (zipped > 24_000 || bytes > 48_000) {
       failures.push("首页体积超出预算：字体和样式必须走外链，不要内联进 <head>");
