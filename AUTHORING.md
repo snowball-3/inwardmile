@@ -37,10 +37,7 @@ tags: [随笔]
 
 V2 不再要求逐项勾选或确认“是否涉及隐私”。作者决定什么能公开，系统不替作者做价值判断。发布前仍应自行检查定位、车牌、住址、面孔和行程等信息；这是一条写作习惯，不是网站状态机。
 
-## 朱雀仿宋按页字库
+## 字体与统计
 
-修改文字、站点导航或新增页面后，先运行一次 `pnpm build` 生成最新的 `dist/`。新增路径在首次生成时可能报告缺少按页字体。确认 Astro 已完成页面输出，再用安装了 fonttools 和 brotli 的 Python 执行以下步骤。
-
-1. 若站点总字库缺字，先运行 `python scripts/subset-site-font.py <朱雀仿宋原始TTF路径>`。不要提交原始 TTF。
-2. 运行 `python scripts/page-fonts.py`，根据构建后的正文生成各页用字和路由表。
-3. 再次运行 `pnpm build`。提交 `src/assets/zhuque/` 中更新的按页资源，连同有变化的总字库与字符清单。页面字库由 Vite 按内容生成带哈希的 URL。
+- 站点使用系统字体（中文为 PingFang SC / Microsoft YaHei / Noto Sans CJK，西文元信息为系统等宽字体），不再自托管或按页生成字体子集；新增文章不需要任何字体步骤。
+- 访问统计使用 Cloudflare Web Analytics 自动注入，站点代码不再包含 Google Analytics；新增页面无需添加统计脚本。

@@ -90,19 +90,6 @@ const displayDate = new Intl.DateTimeFormat("zh-CN", {
 <script>
   import QRCode from "qrcode";
 
-  const trackShare = (action: string, title: string) => {
-    const gtag = (
-      window as typeof window & {
-        gtag?: (...args: unknown[]) => void;
-      }
-    ).gtag;
-    gtag?.("event", action, {
-      method: "douyin",
-      content_type: "article",
-      item_name: title,
-    });
-  };
-
   const copyText = async (value: string) => {
     if (!navigator.clipboard?.writeText) {
       throw new Error("Clipboard unavailable");
@@ -296,7 +283,6 @@ const displayDate = new Intl.DateTimeFormat("zh-CN", {
     download.remove();
     URL.revokeObjectURL(objectUrl);
 
-    trackShare("share_generate", title);
     panel.dataset.posterGenerated = "true";
   };
 
@@ -342,7 +328,6 @@ const displayDate = new Intl.DateTimeFormat("zh-CN", {
               shareLink;
             try {
               await copyText(caption);
-              trackShare("share_copy_caption", title);
               if (status) status.textContent = "发布文案已复制。";
             } catch {
               if (status) status.textContent = "复制失败，请手动复制文章链接。";
@@ -354,7 +339,6 @@ const displayDate = new Intl.DateTimeFormat("zh-CN", {
           ?.addEventListener("click", async () => {
             try {
               await copyText(shareLink);
-              trackShare("share_copy_link", title);
               if (status) status.textContent = "文章链接已复制。";
             } catch {
               if (status) status.textContent = "复制失败，请从地址栏复制。";

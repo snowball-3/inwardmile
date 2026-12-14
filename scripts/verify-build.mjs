@@ -2,16 +2,12 @@
  * Post-build verification for inward-mile.
  *
  * Guards the fixes that are easy to regress:
- *  - fonts are self-hosted (no Google Fonts at build or runtime)
- *  - every page links external CSS and preloads exactly one page-specific
- *    font; no font or stylesheet is inlined into HTML
+ *  - the site ships no webfonts: no @font-face, font preloads or /fonts/ assets
+ *  - every page links external CSS; no font or stylesheet is inlined into HTML
  *  - HTML stays small enough for a text-first site
- *  - prose/code/callout CSS only ships to pages that render Markdown;
- *    analytics is lazy-loaded instead of blocking the page load event
+ *  - prose/code/callout CSS only ships to pages that render Markdown
+ *  - analytics is left to Cloudflare Web Analytics; no Google Analytics tag
  *  - feed / sitemap / robots / 404 exist with the expected basics
- *  - every rendered character is covered by the site-level font subset
- *    (otherwise the build prints a warning: regenerate with
- *     `python scripts/subset-site-font.py ZhuqueFangsong-Regular.ttf`)
  */
 import { readdir, readFile, access } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -20,7 +16,6 @@ import { gzipSync } from "node:zlib";
 
 const DIST = path.resolve("dist");
 const failures = [];
-const warnings = [];
 const notes = [];
 
 async function exists(p) {
@@ -47,29 +42,29 @@ if (htmlFiles.length === 0) failures.push("dist 中没有 HTML，构建产物异
 
 let maxHtmlBytes = 0;
 let maxHtmlFile = "";
-const renderedChars = new Set();
 const cssCache = new Map();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
   const bytes = Buffer.byteLength(html);
+  const rel = path.relative(DIST, file);
   const home = file === path.join(DIST, "index.html");
   if (!home && bytes > maxHtmlBytes) {
     maxHtmlBytes = bytes;
-    maxHtmlFile = path.relative(DIST, file);
+    maxHtmlFile = rel;
   }
   if (html.includes("ClientRouter.") || html.includes("astro:page-load")) {
-    failures.push("残留的前端路由依赖 " + path.relative(DIST, file));
+    failures.push("残留的前端路由依赖 " + rel);
   }
-  const fonts = [...html.matchAll(/<link [^>]*as="font"[^>]*>/g)];
-  const pageFont = fonts[0]?.[0].match(/href="(\/_astro\/zhuque-[^"]+\.woff2)"/)?.[1];
   if (
     html.includes("@font-face") ||
     html.includes("data:font/") ||
-    fonts.length !== 1 ||
-    !pageFont ||
-    !existsSync(path.join(DIST, pageFont))
+    /<link [^>]*as="font"/.test(html) ||
+    /\/fonts\//.test(html)
   ) {
-    failures.push("请检查按页字体外链与预加载 " + path.relative(DIST, file));
+    failures.push("HTML 不应包含字体声明/预加载或 /fonts/ 引用 " + rel);
+  }
+  if (html.includes("googletagmanager") || html.includes("G-ZCLS4J39YK")) {
+    failures.push("GA 已移除，不应再出现 googletagmanager 或测量 ID " + rel);
   }
   const stylesheets = [
     ...html.matchAll(/<link rel="stylesheet" href="(\/_astro\/[\w.-]+\.css)">/g),
@@ -78,7 +73,7 @@ for (const file of htmlFiles) {
   let pageHasProseCss = false;
   for (const href of stylesheets) {
     if (!existsSync(path.join(DIST, href))) {
-      failures.push(`样式表不存在：${href}（${path.relative(DIST, file)}）`);
+      failures.push(`样式表不存在：${href}（${rel}）`);
       continue;
     }
     if (!cssCache.has(href)) {
@@ -90,13 +85,10 @@ for (const file of htmlFiles) {
   }
   const pageHasProseHtml = /\bapp-prose\b/.test(html);
   if (pageHasProseCss && !pageHasProseHtml) {
-    failures.push("页面未使用 .app-prose 却加载了正文样式 " + path.relative(DIST, file));
+    failures.push("页面未使用 .app-prose 却加载了正文样式 " + rel);
   }
   if (pageHasProseHtml && !pageHasProseCss) {
-    failures.push("页面使用 .app-prose 但未加载正文样式 " + path.relative(DIST, file));
-  }
-  if (/<script[^>]+src="https:\/\/www\.googletagmanager\.com\/gtag\/js/.test(html)) {
-    failures.push("GA 必须延迟加载，不能作为外链 script 出现在 HTML " + path.relative(DIST, file));
+    failures.push("页面使用 .app-prose 但未加载正文样式 " + rel);
   }
   if (home) {
     const zipped = gzipSync(html).length;
@@ -110,20 +102,11 @@ for (const file of htmlFiles) {
       failures.push(`首页阻塞样式 ${pageCssBytes} B 超过 36KB 预算：正文/代码块/提示块样式不应进入首页`);
     }
     if (zipped > 24_000 || bytes > 48_000) {
-      failures.push("首页体积超出预算：字体和样式必须走外链，不要内联进 <head>");
+      failures.push("首页体积超出预算：样式必须走外链，不要内联进 <head>");
     }
     if (!html.includes("/api/journal?kind=")) {
       failures.push("首页缺少随记加载逻辑");
     }
-  }
-  const body = html.slice(html.indexOf("</head>") + 7);
-  const text = body
-    .replace(/<script[\s\S]*?<\/script>/g, " ")
-    .replace(/<style[\s\S]*?<\/style>/g, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<[^>]+>/g, " ");
-  for (const char of text) {
-    if (!/\s/.test(char)) renderedChars.add(char);
   }
 }
 notes.push(`HTML 页面 ${htmlFiles.length} 个，非首页最大 ${maxHtmlBytes} B（${maxHtmlFile}）`);
@@ -131,44 +114,16 @@ if (maxHtmlBytes > 60_000) {
   failures.push(`HTML 最大体积 ${maxHtmlBytes} B 超过 60KB 预算`);
 }
 
-const fontsDir = path.join(DIST, "fonts");
-const fontFiles = (await exists(fontsDir))
-  ? (await readdir(fontsDir)).filter(f => f.endsWith(".woff2"))
-  : [];
-const requiredFonts = ["zhuque-fangsong-1212.woff2"];
-for (const name of requiredFonts) {
-  if (!fontFiles.includes(name)) failures.push(`dist/fonts 缺少 ${name}`);
-}
-if (fontFiles.length > 8) {
-  failures.push(`dist/fonts 有 ${fontFiles.length} 个字体文件（应只有自托管子集，≤ 8）`);
-}
-notes.push(`公共目录字体文件 ${fontFiles.length} 个`);
-
 const cssFiles = await walk(path.join(DIST, "_astro"), f => f.endsWith(".css"));
 for (const cssFile of cssFiles) {
   const css = await readFile(cssFile, "utf8");
-  const refs = [...css.matchAll(/url\("?\/fonts\/([^")]+)"?\)/g)].map(m => m[1]);
-  for (const ref of new Set(refs)) {
-    if (!fontFiles.includes(ref)) {
-      failures.push(`CSS 引用了不存在的字体：/fonts/${ref}`);
-    }
+  if (css.includes("@font-face") || /url\("?\/fonts\//.test(css)) {
+    failures.push(`CSS 不应再引用字体文件：${path.relative(DIST, cssFile)}`);
   }
 }
 
-// Font subset coverage (warning only; fallback is the system CJK font).
-const charsetFile = path.join("scripts", "font-subset-chars.txt");
-if (existsSync(charsetFile)) {
-  const covered = new Set((await readFile(charsetFile, "utf8")).split(""));
-  const missing = [...renderedChars].filter(char => !covered.has(char));
-  if (missing.length > 0) {
-    warnings.push(
-      `有 ${missing.length} 个新字符不在字体子集内：${missing.slice(0, 20).join("")} — 运行 \`python scripts/subset-site-font.py ZhuqueFangsong-Regular.ttf\` 重新生成`
-    );
-  } else {
-    notes.push(`字体子集覆盖全部 ${renderedChars.size} 个渲染字符`);
-  }
-} else {
-  warnings.push("缺少 scripts/font-subset-chars.txt，跳过字体覆盖检查");
+if (existsSync(path.join(DIST, "fonts"))) {
+  failures.push("dist/fonts 仍存在，站点应使用系统字体");
 }
 
 const feed = path.join(DIST, "rss.xml");
@@ -204,13 +159,12 @@ if (!(await exists(headers))) {
   failures.push("缺少 dist/_headers");
 } else {
   const txt = await readFile(headers, "utf8");
-  if (!txt.includes("/fonts/*")) failures.push("_headers 缺少 /fonts/* 长缓存规则");
+  if (!txt.includes("/_astro/*")) failures.push("_headers 缺少 /_astro/* 长缓存规则");
 }
 
 if (!(await exists(path.join(DIST, "404.html")))) failures.push("缺少 404.html");
 
 for (const note of notes) console.log(`[verify-build] ${note}`);
-for (const warning of warnings) console.warn(`[verify-build] WARN: ${warning}`);
 if (failures.length > 0) {
   for (const failure of failures) console.error(`[verify-build] FAIL: ${failure}`);
   process.exit(1);
