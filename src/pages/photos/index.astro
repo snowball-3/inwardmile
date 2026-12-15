@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import PhotoAlbumCard from "@/components/PhotoAlbumCard.astro";
 import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
@@ -10,6 +10,17 @@ import config from "@/config";
 const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDatetime.valueOf() - a.data.pubDatetime.valueOf()
 );
+
+// Keep the most recent three years visible; fold the rest behind <details>
+// so closed years do not load their cover images or lengthen the page.
+const recentCount = 3;
+const recent = photos.slice(0, recentCount);
+const older = photos.slice(recentCount);
+const yearOf = (entry: (typeof photos)[number]) =>
+  entry.data.displayYear ?? entry.id.slice(0, 4);
+const olderRange = older.length
+  ? `${yearOf(older[older.length - 1])}–${yearOf(older[0])}`
+  : "";
 ---
 
 <Layout
@@ -18,48 +29,68 @@ const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
 >
   <Header />
   <Main pageTitle="照片" pageDesc="行走留下的一些片段。">
-    <ol class="space-y-12">
+    <nav
+      aria-label="按年份跳转"
+      class="font-meta text-muted-foreground -mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs"
+    >
       {
-        photos.map((entry, index) => (
-          <li>
-            <a
-              href={`/photos/${entry.id}/`}
-              class="group grid gap-5 sm:grid-cols-[8rem_1fr]"
-            >
-              <div class="font-meta text-muted-foreground flex justify-between text-xs sm:block">
-                <p>{String(index + 1).padStart(2, "0")}</p>
-                <p class="mt-2">{entry.data.displayYear}</p>
-              </div>
-              <figure>
-                <div class="bg-muted overflow-hidden">
-                  <Image
-                    src={entry.data.cover}
-                    alt={
-                      entry.data.photos.find(
-                        photo => photo.src.src === entry.data.cover.src
-                      )?.alt ?? entry.data.title
-                    }
-                    widths={[640, 960, 1280]}
-                    sizes="(min-width: 640px) 608px, calc(100vw - 40px)"
-                    loading="lazy"
-                    fetchpriority="low"
-                    class="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
-                  />
-                </div>
-                <figcaption class="mt-4">
-                  <h2 class="group-hover:text-accent text-2xl font-bold tracking-tight">
-                    {entry.data.title}
-                  </h2>
-                  <p class="text-muted-foreground mt-2">
-                    {entry.data.description}
-                  </p>
-                </figcaption>
-              </figure>
-            </a>
-          </li>
+        photos.map(entry => (
+          <a
+            href={`#y${yearOf(entry)}`}
+            class="hover:text-accent-strong hover:underline"
+          >
+            {yearOf(entry)}
+          </a>
+        ))
+      }
+    </nav>
+    <ol class="mt-8 space-y-12">
+      {
+        recent.map((entry, index) => (
+          <PhotoAlbumCard entry={entry} index={index} />
         ))
       }
     </ol>
+    {
+      older.length > 0 && (
+        <details class="border-border mt-12 border-t pt-6">
+          <summary class="text-muted-foreground hover:text-foreground cursor-pointer text-sm">
+            更早的照片（{olderRange}，{older.length} 年）
+          </summary>
+          <ol class="mt-8 space-y-12">
+            {older.map((entry, index) => (
+              <PhotoAlbumCard entry={entry} index={recentCount + index} />
+            ))}
+          </ol>
+        </details>
+      )
+    }
   </Main>
   <Footer />
+
+  <script>
+    const openYearTarget = () => {
+      const id = location.hash.slice(1);
+      if (!/^y\d{4}$/.test(id)) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      const parent = target.closest("details");
+      if (parent && !parent.open) parent.open = true;
+      target.scrollIntoView();
+    };
+    document.addEventListener("click", event => {
+      const el = event.target instanceof Element ? event.target : null;
+      const link = el?.closest("a[href^='#y']");
+      if (!link) return;
+      const id = link.getAttribute("href")?.slice(1) ?? "";
+      const target = document.getElementById(id);
+      if (!target) return;
+      const parent = target.closest("details");
+      if (parent && !parent.open) parent.open = true;
+      event.preventDefault();
+      history.replaceState(null, "", "#" + id);
+      target.scrollIntoView();
+    });
+    document.addEventListener("astro:page-load", openYearTarget);
+  </script>
 </Layout>
