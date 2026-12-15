@@ -41,6 +41,8 @@ const photos = (await getCollection("photos", ({ data }) => !data.draft)).sort(
                     }
                     widths={[640, 960, 1280]}
                     sizes="(min-width: 640px) 608px, calc(100vw - 40px)"
+                    loading="lazy"
+                    fetchpriority="low"
                     class="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
                   />
                 </div>
