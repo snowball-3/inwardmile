@@ -75,7 +75,8 @@ function startJournal() {
     if (more) more.disabled = true;
     try {
       const r = await fetch("/api/journal?kind=" + kind + "&offset=" + offset, {
-        signal: AbortSignal.timeout(12000),
+        priority: "low",
+        signal: AbortSignal.timeout(6000),
       });
       if (!r.ok) throw Error();
       const items = await r.json();
@@ -93,7 +94,7 @@ function startJournal() {
         if (!document.getElementById(hash) && !more.hidden) {
           const response = await fetch(
             "/api/journal?kind=" + kind + "&id=" + hash,
-            { signal: AbortSignal.timeout(12000) }
+            { priority: "low", signal: AbortSignal.timeout(6000) }
           );
           if (response.ok && main.isConnected)
             for (const item of await response.json()) insert(main, item);
