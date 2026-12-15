@@ -114,13 +114,25 @@ function startJournal() {
   load();
 }
 
-// Inline module runs after parsing. Give the text a frame before requesting extras.
+function bootJournal() {
+  const schedule = () => {
+    if ("requestIdleCallback" in window)
+      requestIdleCallback(() => startJournal(), { timeout: 1500 });
+    else setTimeout(startJournal, 300);
+  };
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
+}
+
+// Inline module runs after parsing. Swap thumbnails right away, but wait for
+// `load` + idle before the secondary /api/journal request so it never competes
+// with first paint, images or the font.
 requestAnimationFrame(() =>
   requestAnimationFrame(() => {
-    startJournal();
     for (const image of document.querySelectorAll("img[data-thumbnail]")) {
       image.src = image.dataset.thumbnail;
       delete image.dataset.thumbnail;
     }
+    bootJournal();
   })
 );
