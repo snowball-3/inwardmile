@@ -1,4 +1,4 @@
-async function api(path, data) {
+async function api(path, data, timeout = 10000) {
   const r = await fetch("/api/" + path, {
     ...(data
       ? {
@@ -7,7 +7,8 @@ async function api(path, data) {
           body: JSON.stringify(data),
         }
       : {}),
-    signal: AbortSignal.timeout(15000),
+    priority: "low",
+    signal: AbortSignal.timeout(timeout),
   });
   if (!r.ok)
     throw Error(
@@ -68,7 +69,7 @@ class ResponseBox extends HTMLElement {
     };
     const initialize = async () => {
       try {
-        likes ??= api("likes").then(ids => new Set(ids));
+        likes ??= api("likes", null, 4000).then(ids => new Set(ids));
         render((await likes).has(target));
         like.disabled = false;
       } catch {
