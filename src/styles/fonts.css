@@ -1,6 +1,8 @@
-/* System font stacks — the site ships no webfont files.
- * Chinese text uses the OS UI font; Latin/meta text uses the system mono stack.
- * This keeps every page free of font requests and first-paint font swaps. */
+/* System font stacks by default. 朱雀仿宋 is a progressive enhancement: the
+ * single shared subset (~490 KB, cached for a year) is only enabled after the
+ * page `load` event by the inline script in Layout.astro (html.zhuque-ready),
+ * so the font request never blocks first paint or `load`, and ClientRouter
+ * keeps the loaded face across in-site navigations. */
 :root {
   --font-google-sans-code:
     ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas,
@@ -9,4 +11,22 @@
   --font-source-han-sans:
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
     "Source Han Sans SC", sans-serif;
+}
+
+html.zhuque-ready {
+  --font-google-sans-code:
+    ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas,
+    "Liberation Mono", Zhuque, "PingFang SC", "Microsoft YaHei", monospace;
+  --font-source-han-sans:
+    Zhuque, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans CJK SC", sans-serif;
+}
+
+@font-face {
+  font-family: Zhuque;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/zhuque-fangsong-1212.woff2") format("woff2");
+  unicode-range:
+    U+2000-206F, U+3000-303F, U+3400-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }

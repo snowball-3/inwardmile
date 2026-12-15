@@ -39,5 +39,6 @@ V2 不再要求逐项勾选或确认“是否涉及隐私”。作者决定什�
 
 ## 字体与统计
 
-- 站点使用系统字体（中文为 PingFang SC / Microsoft YaHei / Noto Sans CJK，西文元信息为系统等宽字体），不再自托管或按页生成字体子集；新增文章不需要任何字体步骤。
+- 中文正文使用自托管「朱雀仿宋」的**单文件共享子集**：`public/fonts/zhuque-fangsong-1212.woff2`（约 490 KB，全站共用，缓存一年）。它只在页面 `load` 之后由 `Layout.astro` 的内联脚本启用（`html.zhuque-ready`）：首屏先用系统字体，字体到达后切换成朱雀，不阻塞首屏和 `load`；配合 ClientRouter，每个浏览器只下载一次。
+- 新增文章不需要任何字体步骤；若出现子集外的汉字，该字会自动回退到系统字体（不会报错）。要补齐字符：用 fonttools 对原始 TTF 或现有 woff2 重新生成子集，替换文件后**同时修改文件名**（或 `_headers` 里的路径）以避开一年 immutable 缓存。
 - 访问统计使用 Cloudflare Web Analytics 自动注入，站点代码不再包含 Google Analytics；新增页面无需添加统计脚本。

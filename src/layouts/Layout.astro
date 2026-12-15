@@ -125,6 +125,22 @@ const websiteStructuredData = {
     }
 
     <ClientRouter />
+
+    <script is:inline>
+      (function () {
+        function enableZhuque() {
+          document.documentElement.classList.add("zhuque-ready");
+          window.__inwardMileZhuque = true;
+        }
+        if (document.readyState === "complete") enableZhuque();
+        else window.addEventListener("load", enableZhuque, { once: true });
+        window.setTimeout(enableZhuque, 6000);
+        document.addEventListener("astro:page-load", function () {
+          if (window.__inwardMileZhuque || document.readyState === "complete")
+            enableZhuque();
+        });
+      })();
+    </script>
   </head>
   <body
     class="bg-background font-app text-foreground selection:bg-accent selection:text-accent-foreground flex min-h-svh flex-col"

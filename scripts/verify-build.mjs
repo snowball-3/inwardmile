@@ -2,7 +2,9 @@
  * Post-build verification for inward-mile.
  *
  * Guards the fixes that are easy to regress:
- *  - the site ships no webfonts: no @font-face, font preloads or /fonts/ assets
+ *  - one shared Zhuque subset is the only webfont: referenced from external
+ *    CSS, never inlined/preloaded, and switched on after `load` so it cannot
+ *    block first paint or the load event
  *  - every page links external CSS; no font or stylesheet is inlined into HTML
  *  - HTML stays small enough for a text-first site
  *  - prose/code/callout CSS only ships to pages that render Markdown
@@ -12,7 +14,7 @@
  *  - feed / sitemap / robots / 404 exist with the expected basics
  */
 import { readdir, readFile, access } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -66,7 +68,10 @@ for (const file of htmlFiles) {
     /<link [^>]*as="font"/.test(html) ||
     /\/fonts\//.test(html)
   ) {
-    failures.push("HTML 不应包含字体声明/预加载或 /fonts/ 引用 " + rel);
+    failures.push("HTML 不应包含字体声明/预加载或 /fonts/ 引用（字体只在外部 CSS、load 后启用） " + rel);
+  }
+  if (!html.includes("zhuque-ready")) {
+    failures.push("缺少朱雀字体延后启用脚本 " + rel);
   }
   if (html.includes("googletagmanager") || html.includes("G-ZCLS4J39YK")) {
     failures.push("GA 已移除，不应再出现 googletagmanager 或测量 ID " + rel);
@@ -119,16 +124,33 @@ if (maxHtmlBytes > 60_000) {
   failures.push(`HTML 最大体积 ${maxHtmlBytes} B 超过 60KB 预算`);
 }
 
+const fontsDir = path.join(DIST, "fonts");
+const fontFiles = existsSync(fontsDir)
+  ? (await readdir(fontsDir)).filter(f => f.endsWith(".woff2"))
+  : [];
+const requiredFonts = ["zhuque-fangsong-1212.woff2"];
+for (const name of requiredFonts) {
+  if (!fontFiles.includes(name)) failures.push(`dist/fonts 缺少 ${name}`);
+}
+if (fontFiles.length > 2) {
+  failures.push(`dist/fonts 有 ${fontFiles.length} 个字体文件（应只有单个共享子集）`);
+}
+notes.push(`字体文件 ${fontFiles.length} 个${fontFiles[0] ? `（${fontFiles[0]} ${Math.round(statSync(path.join(fontsDir, fontFiles[0])).size / 1024)} KB，load 后启用）` : ""}`);
+
 const cssFiles = await walk(path.join(DIST, "_astro"), f => f.endsWith(".css"));
+let fontFaceCount = 0;
 for (const cssFile of cssFiles) {
   const css = await readFile(cssFile, "utf8");
-  if (css.includes("@font-face") || /url\("?\/fonts\//.test(css)) {
-    failures.push(`CSS 不应再引用字体文件：${path.relative(DIST, cssFile)}`);
+  fontFaceCount += (css.match(/@font-face/g) ?? []).length;
+  const refs = [...css.matchAll(/url\("?\/fonts\/([^")]+)"?\)/g)].map(m => m[1]);
+  for (const ref of new Set(refs)) {
+    if (!fontFiles.includes(ref)) {
+      failures.push(`CSS 引用了不存在的字体：/fonts/${ref}`);
+    }
   }
 }
-
-if (existsSync(path.join(DIST, "fonts"))) {
-  failures.push("dist/fonts 仍存在，站点应使用系统字体");
+if (fontFaceCount !== 1) {
+  failures.push(`@font-face 应只有 1 条（单文件共享子集），实际 ${fontFaceCount} 条`);
 }
 
 const feed = path.join(DIST, "rss.xml");
@@ -165,6 +187,7 @@ if (!(await exists(headers))) {
 } else {
   const txt = await readFile(headers, "utf8");
   if (!txt.includes("/_astro/*")) failures.push("_headers 缺少 /_astro/* 长缓存规则");
+  if (!txt.includes("/fonts/*")) failures.push("_headers 缺少 /fonts/* 长缓存规则");
 }
 
 if (!(await exists(path.join(DIST, "404.html")))) failures.push("缺少 404.html");
