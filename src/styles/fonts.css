@@ -1,8 +1,9 @@
-/* System font stacks by default. 朱雀仿宋 is a progressive enhancement: the
- * single shared subset (~490 KB, cached for a year) is only enabled after the
- * page `load` event by the inline script in Layout.astro (html.zhuque-ready),
- * so the font request never blocks first paint or `load`, and ClientRouter
- * keeps the loaded face across in-site navigations. */
+/* System font stacks by default. 朱雀仿宋 is a progressive enhancement: each
+ * page's inline @font-face (Layout.astro) points at its own subset (usually
+ * 30–65 KB, about 237 KB for /about/), and the font is only switched on after
+ * the page `load` event by the inline script in Layout.astro
+ * (html.zhuque-ready). The font request therefore never blocks first paint
+ * or `load`, and ClientRouter swaps the face together with the page. */
 :root {
   --font-google-sans-code:
     ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas,
@@ -20,13 +21,4 @@ html.zhuque-ready {
   --font-source-han-sans:
     Zhuque, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     "Noto Sans CJK SC", sans-serif;
-}
-
-@font-face {
-  font-family: Zhuque;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/zhuque-fangsong-1212.woff2") format("woff2");
-  unicode-range:
-    U+2000-206F, U+3000-303F, U+3400-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }

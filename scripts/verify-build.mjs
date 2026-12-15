@@ -2,10 +2,11 @@
  * Post-build verification for inward-mile.
  *
  * Guards the fixes that are easy to regress:
- *  - one shared Zhuque subset is the only webfont: referenced from external
- *    CSS, never inlined/preloaded, and switched on after `load` so it cannot
- *    block first paint or the load event
- *  - every page links external CSS; no font or stylesheet is inlined into HTML
+ *  - Zhuque is split into per-page subsets (usually 30–65 KB, 237 KB for
+ *    /about/): each page references exactly one @font-face, without preload,
+ *    and switches it on only after `load`, so it cannot block first paint or
+ *    the load event (a 490 KB site-wide subset starved images on slow links)
+ *  - every page links external CSS; no stylesheet is inlined into HTML
  *  - HTML stays small enough for a text-first site
  *  - prose/code/callout CSS only ships to pages that render Markdown
  *  - analytics is left to Cloudflare Web Analytics; no Google Analytics tag
@@ -15,6 +16,7 @@
  */
 import { readdir, readFile, access } from "node:fs/promises";
 import { existsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -41,11 +43,39 @@ async function walk(dir, filter) {
   return out;
 }
 
+// Must mirror the character extraction in scripts/page-fonts.py so that a
+// page whose text changed without regenerating its font gets caught here.
+function pageChars(html) {
+  const start = html.indexOf("</head>");
+  let text = start >= 0 ? html.slice(start + 7) : html;
+  text = text
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (m, e) => {
+      const named = {
+        amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
+        ldquo: "\u201c", rdquo: "\u201d", lsquo: "\u2018", rsquo: "\u2019",
+        mdash: "\u2014", ndash: "\u2013", hellip: "\u2026", middot: "\u00b7",
+        copy: "\u00a9", times: "\u00d7", laquo: "\u00ab", raquo: "\u00bb",
+        bull: "\u2022", deg: "\u00b0", emsp: "\u2003", ensp: "\u2002",
+        thinsp: "\u2009", zwj: "\u200d", zwnj: "\u200c",
+      }[e];
+      if (named) return named;
+      if (e[0] === "#") {
+        const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        if (Number.isFinite(n) && n > 0 && n <= 0x10ffff) return String.fromCodePoint(n);
+      }
+      return m;
+    });
+  return [...new Set(text.match(/[\u2000-\u206f\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/g) ?? [])].sort().join("");
+}
+
 const htmlFiles = await walk(DIST, f => f.endsWith(".html"));
 if (htmlFiles.length === 0) failures.push("dist 中没有 HTML，构建产物异常");
 
 let maxHtmlBytes = 0;
 let maxHtmlFile = "";
+const referencedFonts = new Set();
 const cssCache = new Map();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
@@ -62,13 +92,34 @@ for (const file of htmlFiles) {
   if (html.includes("/api/journal?kind=") && !html.includes("data-astro-rerun")) {
     failures.push("随记内联脚本缺少 data-astro-rerun，视图切换后不会重新执行 " + rel);
   }
-  if (
-    html.includes("@font-face") ||
-    html.includes("data:font/") ||
-    /<link [^>]*as="font"/.test(html) ||
-    /\/fonts\//.test(html)
-  ) {
-    failures.push("HTML 不应包含字体声明/预加载或 /fonts/ 引用（字体只在外部 CSS、load 后启用） " + rel);
+  if (html.includes("data:font/") || /<link [^>]*as="font"/.test(html)) {
+    failures.push("HTML 不应内联字体或预加载字体（字体在 load 后按需加载） " + rel);
+  }
+  {
+    const faceCount = (html.match(/@font-face/g) ?? []).length;
+    const fontRefs = [...html.matchAll(/\/fonts\/([A-Za-z0-9._-]+\.woff2)/g)].map(m => m[1]);
+    if (faceCount !== 1 || fontRefs.length !== 1) {
+      failures.push(
+        `每页应恰好引用 1 个页面字体（@font-face ${faceCount} 条，/fonts/ 引用 ${fontRefs.length} 处）；改内容后请运行 python scripts/page-fonts.py 并重新构建 ` + rel
+      );
+    } else {
+      const fontRef = fontRefs[0];
+      referencedFonts.add(fontRef);
+      if (!/^zhuque-[0-9a-f]{12}\.woff2$/.test(fontRef)) {
+        failures.push(`页面字体文件名应为 zhuque-<hash>.woff2：${fontRef}（${rel}）`);
+      }
+      if (!existsSync(path.join(DIST, "fonts", fontRef))) {
+        failures.push(`引用的字体不存在：/fonts/${fontRef}（${rel}）`);
+      } else if (statSync(path.join(DIST, "fonts", fontRef)).size > 280 * 1024) {
+        failures.push(`单页字体超过 280 KB 预算：${fontRef}（${rel}）`);
+      }
+      const expectedKey = createHash("sha256").update(pageChars(html)).digest("hex").slice(0, 12);
+      if (!fontRef.includes(expectedKey)) {
+        failures.push(
+          `页面字体与当前文字不一致（内容改过后请运行 python scripts/page-fonts.py 并重新构建）：${fontRef} / ${rel}`
+        );
+      }
+    }
   }
   if (!html.includes("zhuque-ready")) {
     failures.push("缺少朱雀字体延后启用脚本 " + rel);
@@ -128,29 +179,31 @@ const fontsDir = path.join(DIST, "fonts");
 const fontFiles = existsSync(fontsDir)
   ? (await readdir(fontsDir)).filter(f => f.endsWith(".woff2"))
   : [];
-const requiredFonts = ["zhuque-fangsong-1212.woff2"];
-for (const name of requiredFonts) {
-  if (!fontFiles.includes(name)) failures.push(`dist/fonts 缺少 ${name}`);
+if (fontFiles.length === 0) failures.push("dist/fonts 缺少页面字体");
+if (fontFiles.length > 60) {
+  failures.push(`dist/fonts 有 ${fontFiles.length} 个字体文件，数量超出预期`);
 }
-if (fontFiles.length > 2) {
-  failures.push(`dist/fonts 有 ${fontFiles.length} 个字体文件（应只有单个共享子集）`);
+let fontBytes = 0;
+let largestFont = { name: "", size: 0 };
+for (const name of fontFiles) {
+  if (!/^zhuque-[0-9a-f]{12}\.woff2$/.test(name)) {
+    failures.push(`dist/fonts 含非页面子集文件：${name}`);
+  }
+  const size = statSync(path.join(fontsDir, name)).size;
+  fontBytes += size;
+  if (size > largestFont.size) largestFont = { name, size };
+  if (!referencedFonts.has(name)) failures.push(`字体未被任何页面引用（运行 python scripts/page-fonts.py 清理）：${name}`);
 }
-notes.push(`字体文件 ${fontFiles.length} 个${fontFiles[0] ? `（${fontFiles[0]} ${Math.round(statSync(path.join(fontsDir, fontFiles[0])).size / 1024)} KB，load 后启用）` : ""}`);
+notes.push(
+  `字体：${fontFiles.length} 个页面子集，共 ${Math.round(fontBytes / 1024)} KB，最大 ${largestFont.name} ${Math.round(largestFont.size / 1024)} KB（load 后启用）`
+);
 
 const cssFiles = await walk(path.join(DIST, "_astro"), f => f.endsWith(".css"));
-let fontFaceCount = 0;
 for (const cssFile of cssFiles) {
   const css = await readFile(cssFile, "utf8");
-  fontFaceCount += (css.match(/@font-face/g) ?? []).length;
-  const refs = [...css.matchAll(/url\("?\/fonts\/([^")]+)"?\)/g)].map(m => m[1]);
-  for (const ref of new Set(refs)) {
-    if (!fontFiles.includes(ref)) {
-      failures.push(`CSS 引用了不存在的字体：/fonts/${ref}`);
-    }
+  if (css.includes("@font-face") || /\/fonts\//.test(css)) {
+    failures.push(`字体应只由页面内联 @font-face 引用，不应出现在 CSS 中：${path.relative(DIST, cssFile)}`);
   }
-}
-if (fontFaceCount !== 1) {
-  failures.push(`@font-face 应只有 1 条（单文件共享子集），实际 ${fontFaceCount} 条`);
 }
 
 const feed = path.join(DIST, "rss.xml");

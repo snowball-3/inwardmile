@@ -5,6 +5,7 @@ import type { CollectionEntry } from "astro:content";
 type Props = { entry: CollectionEntry<"photos">; index: number };
 const { entry, index } = Astro.props;
 const year = entry.data.displayYear ?? entry.id.slice(0, 4);
+const isFirst = index === 0;
 const alt =
   entry.data.photos.find(photo => photo.src.src === entry.data.cover.src)
     ?.alt ?? entry.data.title;
@@ -28,8 +29,8 @@ const alt =
           alt={alt}
           widths={[480, 640, 960]}
           sizes="(min-width: 640px) 556px, calc(100vw - 40px)"
-          loading="lazy"
-          fetchpriority="low"
+          loading={isFirst ? "eager" : "lazy"}
+          fetchpriority={isFirst ? "high" : "low"}
           class="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
         />
       </div>
