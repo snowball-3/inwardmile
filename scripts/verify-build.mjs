@@ -7,6 +7,8 @@
  *  - HTML stays small enough for a text-first site
  *  - prose/code/callout CSS only ships to pages that render Markdown
  *  - analytics is left to Cloudflare Web Analytics; no Google Analytics tag
+ *  - ClientRouter (view transitions + hover prefetch) stays enabled so
+ *    in-site navigation does not reload the whole document
  *  - feed / sitemap / robots / 404 exist with the expected basics
  */
 import { readdir, readFile, access } from "node:fs/promises";
@@ -52,8 +54,11 @@ for (const file of htmlFiles) {
     maxHtmlBytes = bytes;
     maxHtmlFile = rel;
   }
-  if (html.includes("ClientRouter.") || html.includes("astro:page-load")) {
-    failures.push("残留的前端路由依赖 " + rel);
+  if (!html.includes('name="astro-view-transitions-enabled"')) {
+    failures.push("页面缺少 ClientRouter（视图切换/预取） " + rel);
+  }
+  if (html.includes("/api/journal?kind=") && !html.includes("data-astro-rerun")) {
+    failures.push("随记内联脚本缺少 data-astro-rerun，视图切换后不会重新执行 " + rel);
   }
   if (
     html.includes("@font-face") ||

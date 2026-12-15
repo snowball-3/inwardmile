@@ -58,7 +58,7 @@ const label = tabs.find(([id]) => id === mode)?.[1];
     <button class="mt-6 text-sm" data-more hidden>更早的记录 →</button>
   </main>
   <Footer />
-  <script is:inline type="module" set:html={journal} />
+  <script is:inline type="module" data-astro-rerun set:html={journal} />
 </Layout>
 <style>
   main {
